@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseSubmissionMedia } from "@/lib/assignments";
+import { safeFilename } from "@/lib/portfolio-export";
 
 /**
  * Proxy route for media in the private `submissions` storage bucket.
@@ -15,7 +16,7 @@ import { parseSubmissionMedia } from "@/lib/assignments";
  * serve the bytes with the same mime they were stored with.
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await params;
@@ -55,12 +56,16 @@ export async function GET(
     return new NextResponse("File not found", { status: 404 });
   }
 
-  return new NextResponse(data, {
-    status: 200,
-    headers: {
-      "Content-Type": contentType,
-      "Cache-Control": "private, max-age=60",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  const headers: Record<string, string> = {
+    "Content-Type": contentType,
+    "Cache-Control": "private, max-age=60",
+    "X-Content-Type-Options": "nosniff",
+  };
+  // ?download=<name> serves the file as an attachment (portfolio export).
+  const downloadName = safeFilename(request.nextUrl.searchParams.get("download"));
+  if (downloadName) {
+    headers["Content-Disposition"] = `attachment; filename="${downloadName}"`;
+  }
+
+  return new NextResponse(data, { status: 200, headers });
 }

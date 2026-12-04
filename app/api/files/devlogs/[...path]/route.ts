@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { safeFilename } from "@/lib/portfolio-export";
 
 /**
  * Auth-gated read proxy for the private `devlogs` storage bucket.
@@ -18,7 +19,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * support, which is what video players need to seek.
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await params;
@@ -46,7 +47,12 @@ export async function GET(
 
   const { data: signed, error } = await admin.storage
     .from("devlogs")
-    .createSignedUrl(storagePath, 60 * 5);
+    // ?download=<name> makes storage serve it as an attachment
+    // (portfolio export), so the browser saves instead of playing it.
+    .createSignedUrl(storagePath, 60 * 5, {
+      download:
+        safeFilename(request.nextUrl.searchParams.get("download")) ?? false,
+    });
   if (error || !signed?.signedUrl) {
     return new NextResponse("File not found", { status: 404 });
   }

@@ -53,6 +53,8 @@ import { DevlogSubmission } from "@/components/assignments/DevlogSubmission";
 import { VideoResponseSubmission } from "@/components/assignments/VideoResponseSubmission";
 import { PeerReviewStudent } from "@/components/peer-review/PeerReviewStudent";
 import { getStudentPeerReview } from "@/lib/peer-review-server";
+import { PortfolioExportButton } from "@/components/assignments/PortfolioExportButton";
+import { buildPortfolioExport } from "@/lib/portfolio-export";
 
 export default async function StudentAssignmentPage({
   params,
@@ -86,10 +88,12 @@ export default async function StudentAssignmentPage({
 
   // Once in a group: auto-submit if overdue, then load the shared document.
   let groupDocState: string | null = null;
+  let groupDocContent: string | null = null;
   if (collab.collaborative && assignment.type === "code" && myGroup) {
     await maybeAutoSubmitGroup(assignment.id, myGroup.id);
     const doc = await getOrInitGroupDocument(myGroup.id);
     groupDocState = doc.state;
+    groupDocContent = doc.content;
   }
 
   const helpLesson = assignment.lesson_id
@@ -130,6 +134,34 @@ export default async function StudentAssignmentPage({
   const isGraded = submission?.status === "graded";
   const feedbackEntries =
     isGraded && submission ? await getFeedbackThread(submission.id) : [];
+
+  // "Save for portfolio": only once the work has been turned in.
+  const isPeerReview = (assignment.type as AssignmentType) === "peer_review";
+  const turnedIn = isPeerReview
+    ? Boolean(peerReview?.myFeedback.submittedAt)
+    : submission?.status === "submitted" || submission?.status === "graded";
+  const classInfo = (
+    assignment as { classes?: { name?: string | null } | null }
+  ).classes;
+  const portfolio = turnedIn
+    ? buildPortfolioExport({
+        title: assignment.title,
+        type: assignment.type as AssignmentType,
+        instructions: assignment.instructions,
+        className: classInfo?.name ?? null,
+        studentName: [user.first_name, user.last_name]
+          .filter(Boolean)
+          .join(" "),
+        submittedAt: isPeerReview
+          ? peerReview?.myFeedback.submittedAt ?? null
+          : submission?.submitted_at ?? null,
+        content: isPeerReview
+          ? peerReview?.myFeedback.body ?? null
+          : groupDocContent ?? submission?.content ?? null,
+        structuredData: submission?.structured_data ?? null,
+        uploadedFiles: submission?.uploaded_files ?? null,
+      })
+    : null;
 
   return (
     <>
@@ -537,6 +569,8 @@ export default async function StudentAssignmentPage({
         </div>
 
         <div className="space-y-4">
+          {portfolio && <PortfolioExportButton data={portfolio} />}
+
           {/* Short answer shows its instructions inline above the answer box,
               so the sidebar copy would be redundant. */}
           {assignment.type === "short_answer" ? null : assignment.instructions ? (
