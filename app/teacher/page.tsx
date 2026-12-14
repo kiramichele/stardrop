@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAnnouncementsForTeacher } from "@/lib/announcements-server";
 import { getClassOptions } from "@/lib/classes-server";
+import { getCourseScope } from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardTitle, CardDescription } from "@/components/ui/Card";
 import { TodaySlideshow } from "@/components/dashboard/TodaySlideshow";
@@ -16,6 +18,8 @@ export default async function TeacherDashboard() {
   // Submissions RLS is scoped to each student, so the "to grade" count must go
   // through the service role (same as the grading queue) or it always reads 0.
   const admin = createAdminClient();
+  const { course, classIds } = await getCourseScope();
+  const courseId = course?.id ?? NO_COURSE_ID;
 
   const [
     { data: classes },
@@ -25,13 +29,23 @@ export default async function TeacherDashboard() {
     announcements,
     classOptions,
   ] = await Promise.all([
-    supabase.from("classes").select("id, enrollments(count)"),
-    supabase.from("units").select("id, published"),
-    supabase.from("assignments").select("id, published"),
+    supabase
+      .from("classes")
+      .select("id, enrollments(count)")
+      .eq("course_id", courseId),
+    supabase.from("units").select("id, published").eq("course_id", courseId),
+    supabase
+      .from("assignments")
+      .select("id, published")
+      .in("class_id", classIds),
     admin
       .from("submissions")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "submitted"),
+      .select("id, assignments!inner(class_id)", {
+        count: "exact",
+        head: true,
+      })
+      .eq("status", "submitted")
+      .in("assignments.class_id", classIds),
     getAnnouncementsForTeacher(),
     getClassOptions(),
   ]);
@@ -58,7 +72,11 @@ export default async function TeacherDashboard() {
       <PageHeader
         eyebrow="Dashboard"
         title={`Welcome back, ${user.first_name}`}
-        description="Your hub for Game Design — three sections, one cozy spot."
+        description={
+          course
+            ? `Your hub for ${course.name}: every period, one cozy spot.`
+            : "Create your first course on the Courses page to get started."
+        }
       />
 
       <div className="mb-6">
@@ -185,7 +203,11 @@ export default async function TeacherDashboard() {
         </Link>
       </div>
 
-      {/* Sandbox callout — for demo / showing off the editor */}
+      {/* Sandbox callout — for demo / showing off the (Unity) editor.
+          Only in courses that use the Unity/C# tools. */}
+      {course &&
+        (course.tools.includes("unity_lab") ||
+          course.tools.includes("playground")) && (
       <Card className="bg-cream-50 border-honey-200">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 rounded-cozy bg-honey-100 text-honey-700 flex items-center justify-center flex-shrink-0">
@@ -211,6 +233,7 @@ export default async function TeacherDashboard() {
           </div>
         </div>
       </Card>
+      )}
     </>
   );
 }

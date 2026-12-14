@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen, ClipboardList, Clock, LogIn } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getCourseScope, getCourseName } from "@/lib/courses-server";
 import { getUnitsForTeacher } from "@/lib/lessons";
 import { getAssignmentsForTeacher } from "@/lib/assignments-server";
 import {
@@ -35,6 +35,7 @@ export default async function SlideshowPage({
   // Public, no-login view: the shareable link an admin can open without an
   // account. Just the slides + basic info, read-only.
   if (!user) {
+    const courseName = await getCourseName(slideshow.courseId);
     const loginHref = `/login?next=${encodeURIComponent(`/slideshows/${id}`)}`;
     return (
       <div className="min-h-screen flex flex-col bg-cream-100 bg-paper bg-repeat">
@@ -45,7 +46,7 @@ export default async function SlideshowPage({
                 Stardrop
               </span>
               <span className="text-[0.7rem] uppercase tracking-wide-label text-wood-500 font-semibold">
-                Game Design
+                {courseName}
               </span>
             </p>
             <Link
@@ -90,15 +91,9 @@ export default async function SlideshowPage({
 
   // Assignments are one copy per class. A student sees only their class's
   // copy; everyone gets one entry per assignment (collapse the duplicates).
-  let enrolledClassIds: Set<string> | null = null;
-  if (!isTeacher) {
-    const admin = createAdminClient();
-    const { data: enr } = await admin
-      .from("enrollments")
-      .select("class_id")
-      .eq("user_id", user.id);
-    enrolledClassIds = new Set((enr ?? []).map((e) => e.class_id));
-  }
+  const enrolledClassIds: Set<string> | null = isTeacher
+    ? null
+    : new Set((await getCourseScope()).classIds);
   const forThisStudent = (items: LinkedAssignment[]): LinkedAssignment[] => {
     const seen = new Set<string>();
     return items

@@ -1,9 +1,11 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAssignmentReady, effectiveDueDate } from "@/lib/assignments";
 import { getAllExcusals } from "@/lib/excusals-server";
+import { getCourseScope } from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
 
 // Teacher analytics. Admin-client based — the calling page is
-// requireTeacher()-gated.
+// requireTeacher()-gated. Everything is scoped to the current course.
 
 // =============================================================
 // Lesson completions
@@ -21,19 +23,23 @@ export async function getLessonCompletionStats(): Promise<{
   totalStudents: number;
 }> {
   const admin = createAdminClient();
-  const [lessonsRes, unitsRes, completionsRes, studentsRes] =
+  const { course, classIds } = await getCourseScope();
+  const [lessonsRes, unitsRes, completionsRes, enrollmentsRes] =
     await Promise.all([
       admin.from("lessons").select("id, title, unit_id").eq("published", true),
-      admin.from("units").select("id, title"),
-      admin.from("lesson_completions").select("lesson_id"),
       admin
-        .from("users")
-        .select("id", { count: "exact", head: true })
-        .eq("role", "student"),
+        .from("units")
+        .select("id, title")
+        .eq("course_id", course?.id ?? NO_COURSE_ID),
+      admin.from("lesson_completions").select("lesson_id"),
+      admin.from("enrollments").select("user_id").in("class_id", classIds),
     ]);
 
   const unitTitle = new Map<string, string>();
   for (const u of unitsRes.data ?? []) unitTitle.set(u.id, u.title);
+  const totalStudents = new Set(
+    (enrollmentsRes.data ?? []).map((e) => e.user_id)
+  ).size;
 
   const countByLesson = new Map<string, number>();
   for (const c of completionsRes.data ?? []) {
@@ -44,6 +50,7 @@ export async function getLessonCompletionStats(): Promise<{
   }
 
   const lessons: LessonCompletionStat[] = (lessonsRes.data ?? [])
+    .filter((l) => unitTitle.has(l.unit_id))
     .map((l) => ({
       lessonId: l.id,
       lessonTitle: l.title,
@@ -52,7 +59,7 @@ export async function getLessonCompletionStats(): Promise<{
     }))
     .sort((a, b) => b.completions - a.completions);
 
-  return { lessons, totalStudents: studentsRes.count ?? 0 };
+  return { lessons, totalStudents };
 }
 
 // =============================================================
@@ -72,6 +79,7 @@ export type StrugglingStudent = {
 export async function getStrugglingStudents(): Promise<StrugglingStudent[]> {
   const admin = createAdminClient();
   const now = Date.now();
+  const { classIds: courseClassIds } = await getCourseScope();
 
   const [
     studentsRes,
@@ -84,12 +92,16 @@ export async function getStrugglingStudents(): Promise<StrugglingStudent[]> {
       .from("users")
       .select("id, first_name, last_name, extended_time")
       .eq("role", "student"),
-    admin.from("enrollments").select("user_id, class_id"),
+    admin
+      .from("enrollments")
+      .select("user_id, class_id")
+      .in("class_id", courseClassIds),
     admin
       .from("assignments")
       .select(
         "id, class_id, points, due_date, due_date_1_5x, due_date_2x, type, interactive_html_url, is_practice"
       )
+      .in("class_id", courseClassIds)
       .eq("published", true),
     admin
       .from("submissions")
@@ -129,6 +141,8 @@ export async function getStrugglingStudents(): Promise<StrugglingStudent[]> {
 
   const result: StrugglingStudent[] = [];
   for (const stu of studentsRes.data ?? []) {
+    // Only students in this course's periods.
+    if (!classesByStudent.has(stu.id)) continue;
     const classIds = classesByStudent.get(stu.id) ?? [];
     const applicable = classIds.flatMap(
       (cid) => assignmentsByClass.get(cid) ?? []
@@ -188,9 +202,10 @@ export type TimeOnTaskStat = {
 
 export async function getTimeOnTaskStats(): Promise<TimeOnTaskStat[]> {
   const admin = createAdminClient();
+  const { classIds } = await getCourseScope();
 
   const [assignmentsRes, submissionsRes, eventsRes] = await Promise.all([
-    admin.from("assignments").select("id, title"),
+    admin.from("assignments").select("id, title").in("class_id", classIds),
     admin.from("submissions").select("id, assignment_id"),
     admin
       .from("submission_events")
@@ -218,6 +233,7 @@ export async function getTimeOnTaskStats(): Promise<TimeOnTaskStat[]> {
 
   const minutesByAssignment = new Map<string, number[]>();
   for (const s of submissionsRes.data ?? []) {
+    if (!assignmentTitle.has(s.assignment_id)) continue; // other course
     const ms = msBySubmission.get(s.id);
     if (ms === undefined) continue;
     const arr = minutesByAssignment.get(s.assignment_id) ?? [];
@@ -258,6 +274,7 @@ export type UnitClassHeatmap = {
 
 export async function getUnitClassHeatmap(): Promise<UnitClassHeatmap> {
   const admin = createAdminClient();
+  const { course, classIds: courseClassIds } = await getCourseScope();
 
   const [
     unitsRes,
@@ -268,19 +285,28 @@ export async function getUnitClassHeatmap(): Promise<UnitClassHeatmap> {
     submissionsRes,
     excusals,
   ] = await Promise.all([
-    admin.from("units").select("id, title, order").order("order"),
+    admin
+      .from("units")
+      .select("id, title, order")
+      .eq("course_id", course?.id ?? NO_COURSE_ID)
+      .order("order"),
     admin.from("lessons").select("id, unit_id"),
     admin
       .from("classes")
       .select("id, name, period_number")
+      .in("id", courseClassIds)
       .order("period_number", { ascending: true, nullsFirst: false }),
     admin
       .from("assignments")
       .select(
         "id, class_id, lesson_id, points, type, interactive_html_url, is_practice"
       )
+      .in("class_id", courseClassIds)
       .eq("published", true),
-    admin.from("enrollments").select("class_id, user_id"),
+    admin
+      .from("enrollments")
+      .select("class_id, user_id")
+      .in("class_id", courseClassIds),
     admin
       .from("submissions")
       .select("assignment_id, user_id, status, grades(score)"),

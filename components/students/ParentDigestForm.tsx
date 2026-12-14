@@ -60,7 +60,7 @@ export function ParentDigestForm({ classes }: { classes: ClassOption[] }) {
             name="subject"
             type="text"
             required
-            placeholder="This week in Game Design"
+            placeholder="This week in class"
           />
         </div>
 

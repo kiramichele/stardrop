@@ -273,7 +273,7 @@ export async function setPortfolioPublicRecord(
 // =============================================================
 
 /**
- * Build the StarHub feed for one student. Owner / teacher see private
+ * Build the Constellation feed for one student. Owner / teacher see private
  * gists too; everyone else gets only public entries. Submissions on the
  * portfolio always require `is_public = true` (private submissions are
  * just submissions — they don't clutter the portfolio).

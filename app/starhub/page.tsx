@@ -8,13 +8,13 @@ export default async function StarHubRootPage() {
   const user = await requireUser();
 
   // Teachers don't have a portfolio of their own — land them on a
-  // by-class directory of their students' StarHub profiles instead.
+  // by-class directory of their students' Constellation profiles instead.
   if (user.role === "teacher") {
     const groups = await getStudentRosterGroups();
     return (
       <>
         <PageHeader
-          eyebrow="StarHub"
+          eyebrow="Constellation"
           title="Student portfolios"
           description="Browse by class, then open a student's page to see their public work."
         />

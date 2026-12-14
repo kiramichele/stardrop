@@ -457,6 +457,7 @@ export type Database = {
       }
       classes: {
         Row: {
+          course_id: string
           created_at: string | null
           id: string
           name: string
@@ -465,6 +466,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          course_id: string
           created_at?: string | null
           id?: string
           name: string
@@ -473,6 +475,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          course_id?: string
           created_at?: string | null
           id?: string
           name?: string
@@ -484,6 +487,7 @@ export type Database = {
       }
       code_examples: {
         Row: {
+          course_id: string
           category: string
           code: string
           created_at: string
@@ -493,6 +497,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          course_id: string
           category?: string
           code: string
           created_at?: string
@@ -502,6 +507,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          course_id?: string
           category?: string
           code?: string
           created_at?: string
@@ -509,6 +515,36 @@ export type Database = {
           id?: string
           title?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      courses: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          id: string
+          name: string
+          term: string
+          tools: string[]
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          term?: string
+          tools?: string[]
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          term?: string
+          tools?: string[]
+          updated_at?: string
         }
         Relationships: []
       }
@@ -721,6 +757,7 @@ export type Database = {
       }
       exam_questions: {
         Row: {
+          course_id: string
           category: string
           choice_a: string
           choice_b: string
@@ -735,6 +772,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          course_id: string
           category?: string
           choice_a: string
           choice_b: string
@@ -749,6 +787,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          course_id?: string
           category?: string
           choice_a?: string
           choice_b?: string
@@ -805,6 +844,7 @@ export type Database = {
       }
       glossary_terms: {
         Row: {
+          course_id: string
           created_at: string | null
           definition: string
           id: string
@@ -813,6 +853,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          course_id: string
           created_at?: string | null
           definition: string
           id?: string
@@ -821,6 +862,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          course_id?: string
           created_at?: string | null
           definition?: string
           id?: string
@@ -832,6 +874,7 @@ export type Database = {
       }
       gradebook_template: {
         Row: {
+          course_id: string
           csv_text: string
           filename: string
           id: string
@@ -839,6 +882,7 @@ export type Database = {
           uploaded_by: string | null
         }
         Insert: {
+          course_id: string
           csv_text: string
           filename: string
           id?: string
@@ -846,6 +890,7 @@ export type Database = {
           uploaded_by?: string | null
         }
         Update: {
+          course_id?: string
           csv_text?: string
           filename?: string
           id?: string
@@ -1267,6 +1312,7 @@ export type Database = {
       }
       rubrics: {
         Row: {
+          course_id: string
           created_at: string | null
           criteria: Json
           id: string
@@ -1274,6 +1320,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          course_id: string
           created_at?: string | null
           criteria: Json
           id?: string
@@ -1281,6 +1328,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          course_id?: string
           created_at?: string | null
           criteria?: Json
           id?: string
@@ -1462,6 +1510,7 @@ export type Database = {
       }
       slideshows: {
         Row: {
+          course_id: string
           assignment_ids: string[]
           async_note: string | null
           class_date: string
@@ -1474,6 +1523,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          course_id: string
           assignment_ids?: string[]
           async_note?: string | null
           class_date: string
@@ -1486,6 +1536,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          course_id?: string
           assignment_ids?: string[]
           async_note?: string | null
           class_date?: string
@@ -1543,6 +1594,7 @@ export type Database = {
       }
       announcements: {
         Row: {
+          course_id: string
           body: string
           class_ids: string[] | null
           created_at: string
@@ -1550,6 +1602,7 @@ export type Database = {
           id: string
         }
         Insert: {
+          course_id: string
           body: string
           class_ids?: string[] | null
           created_at?: string
@@ -1557,6 +1610,7 @@ export type Database = {
           id?: string
         }
         Update: {
+          course_id?: string
           body?: string
           class_ids?: string[] | null
           created_at?: string
@@ -1575,6 +1629,7 @@ export type Database = {
       }
       parent_digests: {
         Row: {
+          course_id: string
           body: string
           class_ids: string[] | null
           created_at: string
@@ -1584,6 +1639,7 @@ export type Database = {
           subject: string
         }
         Insert: {
+          course_id: string
           body: string
           class_ids?: string[] | null
           created_at?: string
@@ -1593,6 +1649,7 @@ export type Database = {
           subject: string
         }
         Update: {
+          course_id?: string
           body?: string
           class_ids?: string[] | null
           created_at?: string
@@ -1702,6 +1759,7 @@ export type Database = {
       }
       units: {
         Row: {
+          course_id: string
           class_id: string | null
           created_at: string | null
           description: string | null
@@ -1712,6 +1770,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          course_id: string
           class_id?: string | null
           created_at?: string | null
           description?: string | null
@@ -1722,6 +1781,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          course_id?: string
           class_id?: string | null
           created_at?: string | null
           description?: string | null

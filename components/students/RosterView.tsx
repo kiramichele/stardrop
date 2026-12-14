@@ -29,7 +29,7 @@ export function RosterView({
   groups: RosterGroup[];
   /**
    * Where a student row links to. "record" (default) -> their teacher-facing
-   * record; "starhub" -> their public StarHub profile. A plain string, not a
+   * record; "starhub" -> their public Constellation profile. A plain string, not a
    * function — this crosses the server/client boundary as a prop, and
    * functions aren't serializable across it.
    */

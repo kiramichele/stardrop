@@ -414,7 +414,7 @@ export default async function GradeSubmissionPage({
           <Card padded={false} className="px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="label-eyebrow">StarHub visibility</p>
+                <p className="label-eyebrow">Constellation visibility</p>
                 <p className="text-xs text-wood-500 mt-0.5">
                   {(() => {
                     const isVideo =

@@ -3,6 +3,8 @@ import { isAssignmentReady } from "@/lib/assignments";
 import { getAllExcusals } from "@/lib/excusals-server";
 import { uniqueUsername, generatePassword } from "@/lib/csv";
 import { usernameToEmail } from "@/lib/auth";
+import { getCourseScope, requireCourseId } from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
 import {
   parseCanvasTemplate,
   mergeGradesIntoTemplate,
@@ -18,10 +20,6 @@ import {
 // into it for export. Admin-client based — every caller is a
 // requireTeacher()-gated route or action. Never import from a client file.
 
-// A throwaway uuid used only as a "match everything" filter for delete()
-// (PostgREST refuses an unfiltered delete).
-const NO_MATCH_UUID = "00000000-0000-0000-0000-000000000000";
-
 // =============================================================
 // Stored template (the teacher's Canvas gradebook export)
 // =============================================================
@@ -32,11 +30,18 @@ export type StoredTemplate = {
   uploadedAt: string;
 };
 
+// Templates are per course: each course exports to its own gradebook.
+
+async function currentCourseId(): Promise<string> {
+  return (await getCourseScope()).course?.id ?? NO_COURSE_ID;
+}
+
 export async function getStoredTemplate(): Promise<StoredTemplate | null> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("gradebook_template")
     .select("filename, csv_text, uploaded_at")
+    .eq("course_id", await currentCourseId())
     .order("uploaded_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -55,26 +60,37 @@ export async function saveTemplate(
   uploadedBy: string
 ): Promise<{ ok: boolean; error?: string }> {
   const admin = createAdminClient();
-  await admin.from("gradebook_template").delete().neq("id", NO_MATCH_UUID);
-  const { error } = await admin
-    .from("gradebook_template")
-    .insert({ filename, csv_text: csvText, uploaded_by: uploadedBy });
+  const courseId = await requireCourseId();
+  await admin.from("gradebook_template").delete().eq("course_id", courseId);
+  const { error } = await admin.from("gradebook_template").insert({
+    filename,
+    csv_text: csvText,
+    uploaded_by: uploadedBy,
+    course_id: courseId,
+  });
   if (error) return { ok: false, error: error.message };
   return { ok: true };
 }
 
 export async function clearStoredTemplate(): Promise<void> {
   const admin = createAdminClient();
-  await admin.from("gradebook_template").delete().neq("id", NO_MATCH_UUID);
+  await admin
+    .from("gradebook_template")
+    .delete()
+    .eq("course_id", await currentCourseId());
 }
 
 // =============================================================
 // App-side grade data
 // =============================================================
 
-/** Gather every student, their grades, and the assignment catalog. */
+/**
+ * Gather the current course's students, their grades, and the assignment
+ * catalog.
+ */
 export async function buildAppData(): Promise<AppData> {
   const admin = createAdminClient();
+  const { classIds } = await getCourseScope();
   const [
     classesRes,
     enrollmentsRes,
@@ -83,8 +99,11 @@ export async function buildAppData(): Promise<AppData> {
     submissionsRes,
     excusals,
   ] = await Promise.all([
-    admin.from("classes").select("id, name"),
-    admin.from("enrollments").select("user_id, class_id"),
+    admin.from("classes").select("id, name").in("id", classIds),
+    admin
+      .from("enrollments")
+      .select("user_id, class_id")
+      .in("class_id", classIds),
     admin
       .from("users")
       .select("id, first_name, last_name, real_email, student_id")
@@ -92,6 +111,7 @@ export async function buildAppData(): Promise<AppData> {
     admin
       .from("assignments")
       .select("id, class_id, title, points, type, interactive_html_url")
+      .in("class_id", classIds)
       .eq("published", true),
     admin
       .from("submissions")
@@ -147,7 +167,13 @@ export async function buildAppData(): Promise<AppData> {
     titleMap.set(n, { title: a.title, points: a.points });
   }
 
-  const students: AppStudent[] = (studentsRes.data ?? []).map((s) => ({
+  // Only students enrolled in one of this course's periods.
+  const enrolledIds = new Set(
+    (enrollmentsRes.data ?? []).map((e) => e.user_id)
+  );
+  const students: AppStudent[] = (studentsRes.data ?? [])
+    .filter((s) => enrolledIds.has(s.id))
+    .map((s) => ({
     id: s.id,
     firstName: s.first_name,
     lastName: s.last_name,
@@ -291,6 +317,7 @@ export async function syncStudentsFromTemplate(
   template: ParsedTemplate
 ): Promise<RosterSyncResult> {
   const admin = createAdminClient();
+  const courseId = await requireCourseId();
   const result: RosterSyncResult = {
     created: [],
     enrolled: 0,
@@ -303,7 +330,8 @@ export async function syncStudentsFromTemplate(
   // already exists is matched by name and never duplicated.
   const { data: existingClasses } = await admin
     .from("classes")
-    .select("id, name, term");
+    .select("id, name, term")
+    .eq("course_id", courseId);
   const term = existingClasses?.[0]?.term ?? FALLBACK_TERM;
 
   const classByName = new Map<string, string>();
@@ -318,7 +346,7 @@ export async function syncStudentsFromTemplate(
     if (existing) return existing;
     const { data: created, error } = await admin
       .from("classes")
-      .insert({ name: section.trim(), term })
+      .insert({ name: section.trim(), term, course_id: courseId })
       .select("id")
       .single();
     if (error || !created) {

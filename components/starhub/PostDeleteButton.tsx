@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { deletePost } from "@/app/starhub/actions";
 
-/** Small inline-confirm delete for a StarHub post. */
+/** Small inline-confirm delete for a Constellation post. */
 export function PostDeleteButton({ postId }: { postId: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);

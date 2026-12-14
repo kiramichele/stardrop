@@ -85,8 +85,8 @@ export function EntryVisibilityChip({
         ].join(" ")}
         title={
           isPublic
-            ? "Public on the StarHub — click to make private"
-            : "Private — click to share on the StarHub"
+            ? "Public on your Constellation — click to make private"
+            : "Private — click to share on your Constellation"
         }
       >
         {isPublic ? (

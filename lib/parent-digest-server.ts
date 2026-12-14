@@ -1,6 +1,11 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, escapeHtml } from "@/lib/email";
 import { getClassOptions, type ClassOption } from "@/lib/classes-server";
+import {
+  getCourseScope,
+  requireCourseId,
+} from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
 
 // Manual parent/guardian digest emails — a teacher writes one, picks which
 // classes it goes to (or everyone), and sends it. No scheduling; the log
@@ -24,10 +29,12 @@ export type DigestHistoryEntry = {
 
 export async function getParentDigestHistory(): Promise<DigestHistoryEntry[]> {
   const admin = createAdminClient();
+  const { course } = await getCourseScope();
   const [{ data: rows }, classes] = await Promise.all([
     admin
       .from("parent_digests")
       .select("id, subject, body, class_ids, recipient_count, created_at, sent_by, users(first_name, last_name)")
+      .eq("course_id", course?.id ?? NO_COURSE_ID)
       .order("created_at", { ascending: false })
       .limit(30),
     getClassOptionsForDigest(),
@@ -63,8 +70,9 @@ export type SendDigestResult =
 
 /**
  * Send a teacher-written digest to every in-scope student's parent email.
- * "In scope" = enrolled in one of `classIds`, or every student if `classIds`
- * is empty. Students with no parent email on file are silently skipped
+ * "In scope" = enrolled in one of `classIds`, or every student in the
+ * current course if `classIds` is empty. Students with no parent email on
+ * file are silently skipped
  * (counted, not erred) — this is expected, not every family has one yet.
  */
 export async function sendParentDigest(args: {
@@ -79,25 +87,35 @@ export async function sendParentDigest(args: {
   if (!body) return { ok: false, error: "Write a message first." };
 
   const admin = createAdminClient();
+  const courseId = await requireCourseId();
+  const { classIds: courseClassIds } = await getCourseScope();
 
-  let studentIds: string[] | null = null;
-  if (args.classIds.length > 0) {
-    const { data: enrollments } = await admin
-      .from("enrollments")
-      .select("user_id")
-      .in("class_id", args.classIds);
-    studentIds = [...new Set((enrollments ?? []).map((e) => e.user_id))];
-    if (studentIds.length === 0) {
-      return { ok: false, error: "No students are enrolled in that class." };
-    }
+  // Never reach outside the current course: picked classes must be in it,
+  // and "everyone" means everyone in this course.
+  const targetClassIds =
+    args.classIds.length > 0
+      ? args.classIds.filter((id) => courseClassIds.includes(id))
+      : courseClassIds;
+  const { data: enrollments } = await admin
+    .from("enrollments")
+    .select("user_id")
+    .in("class_id", targetClassIds);
+  const studentIds = [...new Set((enrollments ?? []).map((e) => e.user_id))];
+  if (studentIds.length === 0) {
+    return {
+      ok: false,
+      error:
+        args.classIds.length > 0
+          ? "No students are enrolled in that class."
+          : "No students are enrolled in this course yet.",
+    };
   }
 
-  let query = admin
+  const { data: students } = await admin
     .from("users")
     .select("id, parent_email, parent_email_2")
-    .eq("role", "student");
-  if (studentIds) query = query.in("id", studentIds);
-  const { data: students } = await query;
+    .eq("role", "student")
+    .in("id", studentIds);
 
   // Up to two emails per student. De-dupe (a shared family address, or the
   // same address entered twice) so nobody gets the digest twice.
@@ -140,6 +158,7 @@ export async function sendParentDigest(args: {
   const sentCount = results.length - failedCount;
 
   await admin.from("parent_digests").insert({
+    course_id: courseId,
     sent_by: args.senderId,
     subject,
     body,

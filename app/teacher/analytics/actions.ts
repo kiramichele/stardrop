@@ -2,9 +2,16 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireTeacher } from "@/lib/auth";
+import { getCourseScope } from "@/lib/courses-server";
 import { runAnalysis, type AnalysisResult } from "@/lib/anthropic";
 import { ASSIGNMENT_TYPE_LABELS, type AssignmentType } from "@/lib/assignments";
 import type { Database } from "@/types/database";
+
+/** Fill the {COURSE} slot in a system prompt with the current course name. */
+async function forCourse(system: string): Promise<string> {
+  const { course } = await getCourseScope();
+  return system.replaceAll("{COURSE}", course?.name ?? "computer science");
+}
 
 type AssignmentTypeColumn = Database["public"]["Enums"]["assignment_type"];
 
@@ -34,7 +41,7 @@ function submissionText(
 // Per-assignment: what is the class commonly struggling with?
 // =============================================================
 
-const ASSIGNMENT_SYSTEM = `You are an experienced instructional coach supporting a high school Game Design teacher. You are given one assignment and the class's submissions for it.
+const ASSIGNMENT_SYSTEM = `You are an experienced instructional coach supporting a high school {COURSE} teacher. You are given one assignment and the class's submissions for it.
 
 Identify what students are commonly struggling with — patterns that recur across multiple submissions, not one-off mistakes. Be specific and concrete, citing the kinds of mistakes you see. Then give the teacher 2-3 short, actionable teaching suggestions.
 
@@ -118,14 +125,14 @@ Instructions: ${assignment.instructions?.trim() || "(none provided)"}
 SUBMISSIONS (${rows.length})
 ${body}`;
 
-  return runAnalysis(ASSIGNMENT_SYSTEM, userContent);
+  return runAnalysis(await forCourse(ASSIGNMENT_SYSTEM), userContent);
 }
 
 // =============================================================
 // Per-student: what is this student struggling with?
 // =============================================================
 
-const STUDENT_SYSTEM = `You are an experienced instructional coach supporting a high school Game Design teacher. You are given one student's submitted work across several assignments.
+const STUDENT_SYSTEM = `You are an experienced instructional coach supporting a high school {COURSE} teacher. You are given one student's submitted work across several assignments.
 
 Identify what this student is struggling with — recurring gaps, misconceptions, or skills to work on across their work. Be specific. Then give 2-3 short, supportive, actionable suggestions for helping this student.
 
@@ -198,7 +205,7 @@ export async function analyzeStudent(
 WORK (${body.length} submissions)
 ${body.join("\n\n")}`;
 
-  return runAnalysis(STUDENT_SYSTEM, userContent);
+  return runAnalysis(await forCourse(STUDENT_SYSTEM), userContent);
 }
 
 // =============================================================
@@ -242,7 +249,7 @@ const MASTERY_BANDS: MasteryBand[] = [
   "insufficient_evidence",
 ];
 
-const MASTERY_SYSTEM = `You are an experienced instructional coach helping a high school Game Design teacher gauge whole-class mastery on one assignment, broken down by class section.
+const MASTERY_SYSTEM = `You are an experienced instructional coach helping a high school {COURSE} teacher gauge whole-class mastery on one assignment, broken down by class section.
 
 You'll get the assignment (title, type, instructions, points) and, for each class section, a sample of that section's submissions.
 
@@ -396,7 +403,7 @@ Instructions: ${assignment.instructions?.trim() || "(none provided)"}
 CLASS SECTIONS
 ${sections}`;
 
-  const result = await runAnalysis(MASTERY_SYSTEM, userContent);
+  const result = await runAnalysis(await forCourse(MASTERY_SYSTEM), userContent);
   if (!result.ok) {
     return { assignmentId, assignmentTitle: assignment.title, ok: false, error: result.error };
   }
@@ -449,9 +456,11 @@ export async function generateMasteryHeatmap(
   }
 
   const admin = createAdminClient();
+  const { classIds } = await getCourseScope();
   const { data: classesData } = await admin
     .from("classes")
     .select("id, name, period_number")
+    .in("id", classIds)
     .order("period_number", { ascending: true, nullsFirst: false });
   const classes = (classesData ?? []).map((c) => ({
     id: c.id,

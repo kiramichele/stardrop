@@ -39,7 +39,7 @@ const Editor = dynamic(
 
 // Monaco language IDs that match our stored language keys. Both C#
 // flavours just use Monaco's csharp grammar — the flavour is only
-// shown in the dropdown label + the StarHub card chip.
+// shown in the dropdown label + the Constellation card chip.
 const MONACO_LANG: Record<string, string> = {
   csharp: "csharp",
   csharp_unity: "csharp",
@@ -239,7 +239,7 @@ export function GistEditor({
             />
             <span>
               <span className="block text-sm font-medium text-wood-900">
-                Publish on my StarHub now
+                Publish on my Constellation now
               </span>
               <span className="block text-xs text-wood-500">
                 Visible to classmates and your teacher. You can flip this

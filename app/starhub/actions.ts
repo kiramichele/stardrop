@@ -162,7 +162,7 @@ export async function setGistPublic(
 }
 
 /**
- * Flip a SUBMISSION's public/private state from the StarHub page.
+ * Flip a SUBMISSION's public/private state from the Constellation page.
  * Reuses the same authoritative helper as the devlog wall — it owns
  * the video-consent guard so a teacher can't publish a video for a
  * student.
@@ -335,7 +335,7 @@ export async function removePortfolioBanner(): Promise<{
 const POST_BODY_MAX = 2000;
 const POST_MEDIA_MAX = 20;
 
-/** Create a StarHub post from optional text + already-uploaded media. */
+/** Create a Constellation post from optional text + already-uploaded media. */
 export async function createPost(args: {
   body: string;
   media: SubmissionMedia[];
@@ -402,7 +402,7 @@ export async function setPostPublic(
 // =============================================================
 
 /**
- * Convert a saved Playground program into a gist on the user's StarHub.
+ * Convert a saved Playground program into a gist on the user's Constellation.
  * Pulls the program's code + language + title; the caller can override
  * the title or attach a caption.
  */
@@ -478,7 +478,7 @@ export async function createGistFromSubmission(args: {
 
 /**
  * Flip a Showcase project's visibility on so it lands on the student's
- * StarHub feed. Owner-only — re-uses the existing showcase helper.
+ * Constellation feed. Owner-only — re-uses the existing showcase helper.
  */
 export async function addShowcaseToStarhub(
   projectId: string

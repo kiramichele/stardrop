@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { requireFullTeacher } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCourseScope } from "@/lib/courses-server";
 import {
   getLessonCompletionStats,
   getStrugglingStudents,
@@ -38,6 +39,7 @@ export default async function AnalyticsPage() {
       admin
         .from("assignments")
         .select("id, title, assignment_group_id, due_date")
+        .in("class_id", (await getCourseScope()).classIds)
         .order("created_at", { ascending: false }),
     ]);
 

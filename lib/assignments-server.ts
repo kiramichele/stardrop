@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { asProfile } from "@/lib/profile";
+import { getCourseScope } from "@/lib/courses-server";
 import {
   isAssignmentReady,
   type SubmissionEvent,
@@ -24,7 +25,7 @@ const SELECTS = {
   submissionsList:
     "id, user_id, status, submitted_at, updated_at, revision_requested_at, users(first_name, last_name, username, extended_time), grades(score, graded_at)",
   gradingQueue:
-    "id, user_id, assignment_id, submitted_at, status, revision_requested_at, users(first_name, last_name, extended_time), assignments(id, title, type, due_date, due_date_1_5x, due_date_2x, classes(id, name, period_number))",
+    "id, user_id, assignment_id, submitted_at, status, revision_requested_at, users(first_name, last_name, extended_time), assignments!inner(id, title, type, due_date, due_date_1_5x, due_date_2x, class_id, classes(id, name, period_number))",
   submissionForGrading:
     "*, users(first_name, last_name, username, extended_time), assignments(title, type, instructions, points, due_date, due_date_1_5x, due_date_2x, class_id, interactive_html_url, minimum_word_count, rubric_id), grades(score, feedback, graded_at, rubric_scores)",
   studentAssignmentsList:
@@ -40,11 +41,14 @@ const SELECTS = {
 // Teacher queries
 // =============================================================
 
+/** The current course's assignments (optionally one class's copies). */
 export async function getAssignmentsForTeacher(classId?: string) {
   const supabase = await createClient();
+  const { classIds } = await getCourseScope();
   let query = supabase
     .from("assignments")
     .select(SELECTS.teacherAssignmentsList)
+    .in("class_id", classIds)
     .order("created_at", { ascending: false });
   if (classId) query = query.eq("class_id", classId);
   const { data } = await query;
@@ -148,15 +152,17 @@ export async function getSubmissionForGrading(submissionId: string) {
 }
 
 /**
- * Every submission still waiting on a grade, across all assignments,
- * oldest first — backs the teacher grading queue.
+ * Every submission still waiting on a grade, across the current course's
+ * assignments, oldest first — backs the teacher grading queue.
  */
 export async function getGradingQueue() {
   const supabase = createAdminClient();
+  const { classIds } = await getCourseScope();
   const { data } = await supabase
     .from("submissions")
     .select(SELECTS.gradingQueue)
     .eq("status", "submitted")
+    .in("assignments.class_id", classIds)
     .order("submitted_at", { ascending: true, nullsFirst: false });
   return data ?? [];
 }
@@ -177,10 +183,13 @@ export async function getSubmissionEvents(submissionId: string) {
 
 export async function getAssignmentsForStudent(userId: string) {
   const supabase = await createClient();
+  // Only the student's own periods in their current course.
+  const { classIds } = await getCourseScope();
 
   const { data: assignments } = await supabase
     .from("assignments")
     .select(SELECTS.studentAssignmentsList)
+    .in("class_id", classIds)
     .eq("published", true)
     .order("due_date", { ascending: true, nullsFirst: false });
 

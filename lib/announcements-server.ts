@@ -1,5 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getClassOptions } from "@/lib/classes-server";
+import { getCourseScope, requireCourseId } from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
 
 // Dashboard announcements — a teacher writes a short note, optionally
 // scoped to specific classes, and it shows on the matching students'
@@ -16,10 +18,12 @@ export type Announcement = {
 /** Every announcement, newest first — for the teacher's manage list. */
 export async function getAnnouncementsForTeacher(): Promise<Announcement[]> {
   const admin = createAdminClient();
+  const { course } = await getCourseScope();
   const [{ data: rows }, classes] = await Promise.all([
     admin
       .from("announcements")
       .select("id, body, class_ids, created_at, users(first_name, last_name)")
+      .eq("course_id", course?.id ?? NO_COURSE_ID)
       .order("created_at", { ascending: false })
       .limit(50),
     getClassOptions(),
@@ -43,20 +47,17 @@ export async function getAnnouncementsForTeacher(): Promise<Announcement[]> {
 }
 
 /**
- * Announcements aimed at this student: no class scope (everyone) or
- * overlapping one of their enrolled classes. Newest first, capped so the
- * dashboard doesn't turn into a wall of old notes.
+ * Announcements aimed at this student in their current course: no class
+ * scope (everyone in the course) or overlapping one of their enrolled
+ * classes. Newest first, capped so the dashboard doesn't turn into a wall
+ * of old notes.
  */
-export async function getActiveAnnouncementsForStudent(
-  studentId: string
-): Promise<Announcement[]> {
+export async function getActiveAnnouncementsForStudent(): Promise<
+  Announcement[]
+> {
   const admin = createAdminClient();
-
-  const { data: enrollments } = await admin
-    .from("enrollments")
-    .select("class_id")
-    .eq("user_id", studentId);
-  const classIds = (enrollments ?? []).map((e) => e.class_id);
+  const { course, classIds } = await getCourseScope();
+  if (!course) return [];
 
   const filter =
     classIds.length > 0
@@ -66,6 +67,7 @@ export async function getActiveAnnouncementsForStudent(
   const { data: rows } = await admin
     .from("announcements")
     .select("id, body, class_ids, created_at, users(first_name, last_name)")
+    .eq("course_id", course.id)
     .or(filter)
     .order("created_at", { ascending: false })
     .limit(5);
@@ -94,6 +96,7 @@ export async function createAnnouncement(args: {
 
   const admin = createAdminClient();
   const { error } = await admin.from("announcements").insert({
+    course_id: await requireCourseId(),
     body,
     class_ids: args.classIds.length > 0 ? args.classIds : null,
     created_by: args.createdBy,

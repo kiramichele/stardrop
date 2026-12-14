@@ -231,7 +231,7 @@ export async function setSmsPreference(
 
 
 // =============================================================
-// StarHub identity (bio + studio/role)
+// Constellation identity (bio + studio/role)
 // =============================================================
 
 export async function updateStarHubIdentity(args: {

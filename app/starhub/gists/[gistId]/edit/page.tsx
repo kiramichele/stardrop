@@ -19,7 +19,7 @@ export default async function EditGistPage({
   if (gist.user_id !== viewer.id && !isTeacher) notFound();
 
   // The redirect after save uses the OWNER's username (so a teacher
-  // editing a student's gist lands back on the student's StarHub).
+  // editing a student's gist lands back on the student's Constellation).
   let username = viewer.username;
   if (gist.user_id !== viewer.id) {
     const admin = createAdminClient();
@@ -36,7 +36,7 @@ export default async function EditGistPage({
   return (
     <>
       <PageHeader
-        eyebrow="StarHub"
+        eyebrow="Constellation"
         title="Edit gist"
         description="Tweak the title, caption, language, or code."
       />

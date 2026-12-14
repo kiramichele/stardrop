@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCourseScope } from "@/lib/courses-server";
 import { asProfile, type UserProfile } from "@/lib/profile";
 import { isAssignmentReady, effectiveDueDate } from "@/lib/assignments";
 import { getExcusalsForStudent } from "@/lib/excusals-server";
@@ -150,7 +151,7 @@ export async function getStudentOverview(
 
 // =============================================================
 // Roster grouped by class — shared by the student roster page and the
-// teacher's StarHub landing (browse portfolios by class).
+// teacher's Constellation landing (browse portfolios by class).
 // =============================================================
 
 export type RosterGroupData = {
@@ -175,14 +176,19 @@ function byName(
   );
 }
 
-/** Every student, grouped by class (period order), plus an "unassigned" tail. */
+/**
+ * The current course's students, grouped by class (period order), plus an
+ * "unassigned" tail of students who aren't in any class in any course.
+ */
 export async function getStudentRosterGroups(): Promise<RosterGroupData[]> {
   const admin = createAdminClient();
+  const { classIds } = await getCourseScope();
 
   const [classesRes, enrollmentsRes, studentsRes] = await Promise.all([
     admin
       .from("classes")
       .select("id, name, period_number")
+      .in("id", classIds)
       .order("period_number", { ascending: true, nullsFirst: false }),
     admin.from("enrollments").select("class_id, user_id"),
     admin.from("users").select("*").eq("role", "student"),
@@ -201,7 +207,8 @@ export async function getStudentRosterGroups(): Promise<RosterGroupData[]> {
   });
 
   const groups: RosterGroupData[] = [];
-  const enrolledIds = new Set<string>();
+  // Anyone enrolled anywhere (any course) isn't "unassigned".
+  const enrolledIds = new Set<string>(enrollments.map((e) => e.user_id));
 
   for (const c of classesRes.data ?? []) {
     const members = enrollments

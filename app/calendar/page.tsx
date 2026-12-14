@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCalendarEvents } from "@/lib/calendar-server";
 import { getSlideshows } from "@/lib/slideshows-server";
+import { getCourseScope } from "@/lib/courses-server";
 import { parseMonthParam } from "@/lib/calendar";
 import { effectiveDueDate, asExtendedTime } from "@/lib/assignments";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -19,32 +20,23 @@ export default async function CalendarPage({
   const { year, month: monthIndex } = parseMonthParam(month);
 
   const admin = createAdminClient();
-  const [events, slideshows, assignmentsRes, lessonsRes, enrollmentsRes] =
-    await Promise.all([
-      getCalendarEvents(),
-      getSlideshows(),
-      admin
-        .from("assignments")
-        .select(
-          "id, title, due_date, due_date_1_5x, due_date_2x, published, class_id, assignment_group_id"
-        ),
-      admin.from("lessons").select("id, title"),
-      // A student only sees deadlines for their own class(es); assignments are
-      // stored one copy per class, so without this they'd see every period's
-      // duplicate. Teachers see all classes.
-      role === "student"
-        ? admin.from("enrollments").select("class_id").eq("user_id", user.id)
-        : Promise.resolve({ data: null }),
-    ]);
+  // Current course only. A student's classIds are just their own periods —
+  // assignments are stored one copy per class, so without this they'd see
+  // every period's duplicate. Teachers see all of the course's periods.
+  const { classIds } = await getCourseScope();
+  const [events, slideshows, assignmentsRes, lessonsRes] = await Promise.all([
+    getCalendarEvents(),
+    getSlideshows(),
+    admin
+      .from("assignments")
+      .select(
+        "id, title, due_date, due_date_1_5x, due_date_2x, published, class_id, assignment_group_id"
+      )
+      .in("class_id", classIds),
+    admin.from("lessons").select("id, title"),
+  ]);
 
-  const enrolledClassIds =
-    role === "student"
-      ? new Set(
-          (enrollmentsRes.data ?? []).map(
-            (e) => (e as { class_id: string }).class_id
-          )
-        )
-      : null;
+  const enrolledClassIds = role === "student" ? new Set(classIds) : null;
 
   // A student's own extended-time tier drives which due date they're held to.
   const tier =

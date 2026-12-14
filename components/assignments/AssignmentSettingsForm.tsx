@@ -422,7 +422,7 @@ export function AssignmentSettingsForm({
               htmlFor="auto_publish_to_starhub"
               className="mb-0 cursor-pointer"
             >
-              Auto-publish to StarHub on submit
+              Auto-publish to Constellation on submit
             </Label>
             <p className="text-xs text-wood-500 mt-0.5">
               Submissions land on the student&apos;s public portfolio. For

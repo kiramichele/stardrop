@@ -26,13 +26,16 @@ import { UnitLessonPicker } from "@/components/assignments/UnitLessonPicker";
 import { CollaborativeFields } from "@/components/assignments/CollaborativeFields";
 import { createAssignment } from "../actions";
 import { requireFullTeacher } from "@/lib/auth";
+import { getCourseScope } from "@/lib/courses-server";
 
 export default async function NewAssignmentPage() {
   await requireFullTeacher();
   const supabase = await createClient();
+  const { classIds } = await getCourseScope();
   const { data: classes } = await supabase
     .from("classes")
     .select("id, name, period_number")
+    .in("id", classIds)
     .order("period_number", { ascending: true, nullsFirst: false });
 
   if (!classes || classes.length === 0) redirect("/teacher/classes");
@@ -371,11 +374,11 @@ export default async function NewAssignmentPage() {
               />
               <span>
                 <span className="block text-sm font-medium text-wood-900">
-                  Auto-publish to StarHub on submit
+                  Auto-publish to Constellation on submit
                 </span>
                 <span className="block text-xs text-wood-500">
                   When students submit, the submission goes on their public
-                  StarHub portfolio. For video assignments this only pre-fills
+                  Constellation portfolio. For video assignments this only pre-fills
                   the student&apos;s share toggle — students always choose for
                   themselves whether to share a video.
                 </span>

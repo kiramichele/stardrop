@@ -28,7 +28,7 @@ import {
   addShowcaseToStarhub,
 } from "@/app/starhub/actions";
 
-/** A showcase project the student already owns + can feature on StarHub. */
+/** A showcase project the student already owns + can feature on Constellation. */
 export type ShowcaseChoice = {
   id: string;
   title: string;
@@ -51,7 +51,11 @@ export function AddToStarhubPicker({
     <div className="space-y-5 max-w-3xl">
       <PlaygroundSection username={username} programs={programs} />
       <SubmissionSection username={username} submissions={submissions} />
-      <ShowcaseSection username={username} projects={showcaseProjects} />
+      {/* Showcase is retired from the nav; only offer it to students who
+          already have projects there. */}
+      {showcaseProjects.length > 0 && (
+        <ShowcaseSection username={username} projects={showcaseProjects} />
+      )}
     </div>
   );
 }
@@ -95,7 +99,7 @@ function PlaygroundSection({
     <SectionShell
       icon={<Terminal className="w-5 h-5" strokeWidth={1.75} />}
       title="From the Playground"
-      subtitle="Pick one of your saved programs to feature on StarHub as a gist."
+      subtitle="Pick one of your saved programs to feature on Constellation as a gist."
     >
       {programs.length === 0 ? (
         <EmptyHint
@@ -131,7 +135,7 @@ function PlaygroundSection({
           {error && <FieldError>{error}</FieldError>}
           <Button onClick={save} disabled={pending || !programId}>
             <Save className="w-4 h-4" strokeWidth={2} />
-            {pending ? "Adding…" : "Add to StarHub"}
+            {pending ? "Adding…" : "Add to Constellation"}
           </Button>
         </div>
       )}
@@ -180,7 +184,7 @@ function SubmissionSection({
     <SectionShell
       icon={<ClipboardList className="w-5 h-5" strokeWidth={1.75} />}
       title="From a code assignment"
-      subtitle="Pick one of your submitted code assignments to share as a gist on StarHub."
+      subtitle="Pick one of your submitted code assignments to share as a gist on Constellation."
     >
       {submissions.length === 0 ? (
         <EmptyHint
@@ -216,7 +220,7 @@ function SubmissionSection({
           {error && <FieldError>{error}</FieldError>}
           <Button onClick={save} disabled={pending || !submissionId}>
             <Save className="w-4 h-4" strokeWidth={2} />
-            {pending ? "Adding…" : "Add to StarHub"}
+            {pending ? "Adding…" : "Add to Constellation"}
           </Button>
         </div>
       )}
@@ -260,7 +264,7 @@ function ShowcaseSection({
     <SectionShell
       icon={<Gamepad2 className="w-5 h-5" strokeWidth={1.75} />}
       title="From a Showcase project"
-      subtitle="Make one of your published games visible on your StarHub."
+      subtitle="Make one of your published games visible on your Constellation."
     >
       {projects.length === 0 ? (
         <EmptyHint
@@ -270,7 +274,7 @@ function ShowcaseSection({
         />
       ) : eligible.length === 0 ? (
         <p className="text-sm text-wood-600">
-          All of your Showcase projects are already on your StarHub. ✨
+          All of your Showcase projects are already on your Constellation. ✨
         </p>
       ) : (
         <div className="space-y-3">
@@ -290,7 +294,7 @@ function ShowcaseSection({
             </Select>
             <FieldHint>
               This just flips the project to public — no caption to write.
-              It&apos;ll appear on your StarHub right away.
+              It&apos;ll appear on your Constellation right away.
             </FieldHint>
           </div>
           {error && <FieldError>{error}</FieldError>}
@@ -302,7 +306,7 @@ function ShowcaseSection({
           )}
           <Button onClick={save} disabled={pending || !projectId}>
             <Save className="w-4 h-4" strokeWidth={2} />
-            {pending ? "Adding…" : "Add to StarHub"}
+            {pending ? "Adding…" : "Add to Constellation"}
           </Button>
         </div>
       )}
@@ -383,7 +387,7 @@ function CaptionAndVisibility({
         />
         <span>
           <span className="block text-sm font-medium text-wood-900">
-            Publish on my StarHub now
+            Publish on my Constellation now
           </span>
           <span className="block text-xs text-wood-500">
             Visible to classmates and your teacher. You can flip this any

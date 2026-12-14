@@ -126,11 +126,17 @@ export default async function AssignmentDetailPage({
     ? assignment.classes[0]
     : assignment.classes;
 
-  // Other classes this assignment could be copied into.
+  // Other classes (in the same course) this assignment could be copied into.
   const supabase = await createClient();
+  const { data: ownClass } = await supabase
+    .from("classes")
+    .select("course_id")
+    .eq("id", assignment.class_id)
+    .maybeSingle();
   const { data: allClasses } = await supabase
     .from("classes")
     .select("id, name, period_number")
+    .eq("course_id", ownClass?.course_id ?? assignment.class_id)
     .order("period_number", { ascending: true, nullsFirst: false });
   const otherClasses = (allClasses ?? [])
     .filter((c) => c.id !== assignment.class_id)

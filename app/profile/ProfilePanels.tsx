@@ -51,7 +51,7 @@ export function ProfilePanels({
   const [isPending, startTransition] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // StarHub identity fields.
+  // Constellation identity fields.
   const [bio, setBio] = useState(initialBio);
   const [studio, setStudio] = useState(initialStudio);
   const dirty = bio !== initialBio || studio !== initialStudio;
@@ -133,7 +133,7 @@ export function ProfilePanels({
     startTransition(async () => {
       const r = await updateStarHubIdentity({ bio, studio });
       if (r.ok) {
-        notify("StarHub identity saved.");
+        notify("Constellation identity saved.");
         router.refresh();
       } else {
         notify(r.error ?? "Couldn't save", true);
@@ -208,7 +208,7 @@ export function ProfilePanels({
           <div>
             <h3 className="font-display text-lg text-wood-900 flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-terracotta-600" strokeWidth={1.75} />
-              StarHub identity
+              Constellation identity
             </h3>
             <p className="text-xs text-wood-500 mt-1">
               How you show up on your portfolio page.
@@ -218,7 +218,7 @@ export function ProfilePanels({
             href={`/starhub/${profile.username}`}
             className="inline-flex items-center gap-1 text-sm font-medium text-terracotta-700 hover:text-terracotta-800 flex-shrink-0"
           >
-            View StarHub
+            View Constellation
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -259,7 +259,7 @@ export function ProfilePanels({
             onClick={saveIdentity}
             disabled={isPending || !dirty}
           >
-            Save StarHub identity
+            Save Constellation identity
           </Button>
         </div>
       </Card>

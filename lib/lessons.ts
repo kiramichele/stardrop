@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { getCourseScope } from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
 
 export type Unit = {
   id: string;
@@ -27,8 +29,13 @@ export type UnitWithLessons = Unit & {
   lessons: LessonWithStatus[];
 };
 
+async function currentCourseId(): Promise<string> {
+  return (await getCourseScope()).course?.id ?? NO_COURSE_ID;
+}
+
 /**
- * Student view: published units only, with completion + lock state.
+ * Student view: the current course's published units only, with
+ * completion + lock state.
  * Linear within a unit — if lesson N requires completion and isn't done,
  * lessons after N are locked. Units themselves are always open.
  */
@@ -40,6 +47,7 @@ export async function getUnitsForStudent(
   const { data: units } = await supabase
     .from("units")
     .select("*")
+    .eq("course_id", await currentCourseId())
     .eq("published", true)
     .order("order");
 
@@ -78,7 +86,8 @@ export async function getUnitsForStudent(
 }
 
 /**
- * Teacher view: all units regardless of publish state, all lessons.
+ * Teacher view: the current course's units regardless of publish state,
+ * all lessons.
  */
 export async function getUnitsForTeacher(): Promise<UnitWithLessons[]> {
   const supabase = await createClient();
@@ -86,6 +95,7 @@ export async function getUnitsForTeacher(): Promise<UnitWithLessons[]> {
   const { data: units } = await supabase
     .from("units")
     .select("*")
+    .eq("course_id", await currentCourseId())
     .order("order");
 
   if (!units || units.length === 0) return [];

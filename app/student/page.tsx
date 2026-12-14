@@ -1,6 +1,7 @@
 import { Megaphone } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { getActiveAnnouncementsForStudent } from "@/lib/announcements-server";
+import { getCourseScope } from "@/lib/courses-server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { TodaySlideshow } from "@/components/dashboard/TodaySlideshow";
@@ -10,14 +11,21 @@ import { StudentOrientation } from "@/components/onboarding/StudentOrientation";
 export default async function StudentDashboard() {
   const user = await requireStudent();
   const firstTime = !user.onboarded_at;
-  const announcements = await getActiveAnnouncementsForStudent(user.id);
+  const [announcements, { course }] = await Promise.all([
+    getActiveAnnouncementsForStudent(),
+    getCourseScope(),
+  ]);
 
   return (
     <>
       <PageHeader
         eyebrow="Dashboard"
         title={`Hi, ${user.first_name}!`}
-        description="Welcome to Game Design. Your daily plan, lessons, and assignments will live here."
+        description={
+          course
+            ? `Welcome to ${course.name}. Your daily plan, lessons, and assignments live here.`
+            : "You're not in an active course yet. Ask your teacher to add you to a class."
+        }
         action={<StudentOrientation autoOpen={firstTime} />}
       />
 

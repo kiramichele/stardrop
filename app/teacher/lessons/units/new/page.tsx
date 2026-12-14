@@ -34,7 +34,7 @@ export default async function NewUnitPage() {
               name="title"
               type="text"
               required
-              placeholder="e.g. Unit 1 — Foundations of Game Design"
+              placeholder="e.g. Unit 1 — Foundations"
               autoFocus
             />
           </div>

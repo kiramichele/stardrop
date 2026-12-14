@@ -480,14 +480,14 @@ export function VideoResponseSubmission({
               aria-pressed={isPublic}
               title={
                 isPublic
-                  ? "On your StarHub — click to make private"
-                  : "Private — click to share on your StarHub"
+                  ? "On your Constellation — click to make private"
+                  : "Private — click to share on your Constellation"
               }
             >
               {isPublic ? (
                 <>
                   <Eye className="h-3.5 w-3.5" />
-                  On my StarHub
+                  On my Constellation
                 </>
               ) : (
                 <>
@@ -666,7 +666,7 @@ export function VideoResponseSubmission({
             />
             <span>
               <span className="block text-sm font-medium text-wood-900">
-                Share with the class on my StarHub
+                Share with the class on my Constellation
               </span>
               <span className="block text-xs text-wood-500">
                 Classmates can watch + comment on your portfolio. You can

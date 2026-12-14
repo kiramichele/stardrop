@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCourseScope } from "@/lib/courses-server";
 import { asProfile, type UserProfile } from "@/lib/profile";
 import {
   parseAttachments,
@@ -70,7 +71,11 @@ function coercePost(raw: unknown, replyCount: number): BoardPost {
   };
 }
 
-/** Class ids the user can see boards for: all for teachers, enrolled for students. */
+/**
+ * Class ids the user may access boards in: all for teachers, enrolled for
+ * students (any course). Used for access checks; listings narrow this to
+ * the current course.
+ */
 export async function getUserClassIds(user: UserProfile): Promise<string[]> {
   const supabase = await createClient();
   if (user.role === "teacher") {
@@ -84,10 +89,14 @@ export async function getUserClassIds(user: UserProfile): Promise<string[]> {
   return (data ?? []).map((e) => e.class_id);
 }
 
+/** Boards in the current course's periods that the user can access. */
 export async function getBoardsForUser(
   user: UserProfile
 ): Promise<DiscussionBoard[]> {
-  const classIds = await getUserClassIds(user);
+  const courseClassIds = new Set((await getCourseScope()).classIds);
+  const classIds = (await getUserClassIds(user)).filter((id) =>
+    courseClassIds.has(id)
+  );
   if (classIds.length === 0) return [];
 
   const admin = createAdminClient();

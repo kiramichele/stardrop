@@ -208,7 +208,7 @@ export function PostComposer({
             disabled={uploading}
             className="w-4 h-4 rounded border-wood-300 text-terracotta-500 focus:ring-terracotta-400"
           />
-          Share on my StarHub
+          Share on my Constellation
         </label>
 
         <div className="flex-1" />
