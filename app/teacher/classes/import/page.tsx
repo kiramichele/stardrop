@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowLeft, FileText, Download } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireFullTeacher } from "@/lib/auth";
+import { getCourseScope } from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import ImportForm from "./ImportForm";
@@ -9,10 +11,12 @@ import ImportForm from "./ImportForm";
 export default async function ImportPage() {
   await requireFullTeacher();
   const supabase = await createClient();
+  const { course } = await getCourseScope();
 
   const { data: classes } = await supabase
     .from("classes")
     .select("id, name, term")
+    .eq("course_id", course?.id ?? NO_COURSE_ID)
     .order("name", { ascending: true });
 
   return (
@@ -28,7 +32,7 @@ export default async function ImportPage() {
       <PageHeader
         eyebrow="Roster import"
         title="Import students from CSV"
-        description="Generate usernames and passwords in bulk. Re-running the same file is safe — duplicates are skipped."
+        description={`Imports into ${course?.name ?? "the current course"}. Generate usernames and passwords in bulk. Re-running the same file is safe — duplicates are skipped. Students who already have an account (same email) are just added to the new class.`}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

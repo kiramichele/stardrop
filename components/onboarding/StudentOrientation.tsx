@@ -25,7 +25,7 @@ const STEPS: Step[] = [
   {
     icon: Sparkles,
     title: "Welcome to Stardrop!",
-    body: "This is your hub for Game Design class. Here's a quick 60-second tour of how everything works.",
+    body: "This is your class hub. Here's a quick 60-second tour of how everything works.",
   },
   {
     icon: LayoutDashboard,

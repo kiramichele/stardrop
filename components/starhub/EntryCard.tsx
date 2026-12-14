@@ -321,7 +321,7 @@ async function renderBody(entry: PortfolioEntry, codeTheme?: string) {
   return (
     <div className="px-4 pb-4">
       <p className="text-sm text-wood-500 italic">
-        This submission type doesn&apos;t render on the StarHub yet.
+        This submission type doesn&apos;t show on Constellation yet.
       </p>
       <SubmissionFooter entry={entry} />
     </div>

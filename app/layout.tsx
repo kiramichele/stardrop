@@ -19,7 +19,7 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Stardrop",
-  description: "Game Design class hub",
+  description: "Class hub",
 };
 
 export default function RootLayout({

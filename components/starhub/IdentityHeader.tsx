@@ -18,7 +18,7 @@ import {
 } from "@/lib/starhub";
 
 /**
- * GitHub-style identity header for the StarHub. Avatar + name +
+ * GitHub-style identity header for the Constellation. Avatar + name +
  * studio/role chip + bio + owner-only quick actions.
  */
 export function IdentityHeader({

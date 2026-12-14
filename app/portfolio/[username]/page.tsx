@@ -21,7 +21,7 @@ import { SocialLinksRow } from "@/components/starhub/SocialLinksRow";
 
 // Public, no-login portfolio view — the link a student shares outside
 // Stardrop (colleges, employers). Only reachable once the student has
-// opted in via the "Public share link" toggle on their StarHub page;
+// opted in via the "Public share link" toggle on their Constellation page;
 // everyone else 404s, same as a nonexistent username, so the toggle
 // state is never leaked. Deliberately no app chrome (sidebar/nav) — this
 // is meant to stand alone as something you'd hand someone outside class.

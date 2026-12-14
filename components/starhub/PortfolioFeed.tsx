@@ -46,7 +46,7 @@ export function PortfolioFeed({
       <Card>
         <EmptyState
           icon={Sparkles}
-          title={isOwner ? "Your StarHub is empty" : "No public entries yet"}
+          title={isOwner ? "Your Constellation is empty" : "No public entries yet"}
           description={
             isOwner
               ? "Submit an assignment that's set to auto-publish, or post a code gist to get started."

@@ -57,7 +57,7 @@ export default async function LoginPage({
             <h1 className="font-display text-4xl text-terracotta-700 leading-none">
               Stardrop
             </h1>
-            <p className="label-eyebrow mt-3">Game Design · Ms. Shinn</p>
+            <p className="label-eyebrow mt-3">Ms. Shinn&apos;s classes</p>
           </div>
 
           <LoginForm next={safeNext} />

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireTeacher } from "@/lib/auth";
+import { requireCourseId } from "@/lib/courses-server";
 import type { RubricCriterion } from "@/lib/rubrics";
 import type { Json } from "@/types/database";
 
@@ -66,10 +67,15 @@ export async function createRubric(formData: FormData) {
   const result = parseCriteriaFromForm(formData);
   if (!result.ok) throw new Error(result.error);
 
+  const courseId = await requireCourseId();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("rubrics")
-    .insert({ name, criteria: result.criteria as unknown as Json })
+    .insert({
+      name,
+      criteria: result.criteria as unknown as Json,
+      course_id: courseId,
+    })
     .select("id")
     .single();
   if (error || !data) throw new Error(error?.message ?? "Failed to create");

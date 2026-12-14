@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireFullTeacher, requireStudent } from "@/lib/auth";
+import { requireCourseId } from "@/lib/courses-server";
 
 // =============================================================
 // Units
@@ -16,10 +17,12 @@ export async function createUnit(formData: FormData) {
   const description = formData.get("description")?.toString().trim() || null;
   if (!title) throw new Error("Title required");
 
+  const courseId = await requireCourseId();
   const supabase = await createClient();
   const { data: existing } = await supabase
     .from("units")
     .select("order")
+    .eq("course_id", courseId)
     .order("order", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -27,7 +30,7 @@ export async function createUnit(formData: FormData) {
 
   const { data, error } = await supabase
     .from("units")
-    .insert({ title, description, order: nextOrder })
+    .insert({ title, description, order: nextOrder, course_id: courseId })
     .select("id")
     .single();
   if (error || !data) throw new Error(error?.message ?? "Failed to create unit");

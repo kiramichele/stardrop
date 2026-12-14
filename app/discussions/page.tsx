@@ -1,7 +1,8 @@
 import { requireUser } from "@/lib/auth";
 import { asProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
-import { getBoardsForUser, getUserClassIds } from "@/lib/discussions-server";
+import { getBoardsForUser } from "@/lib/discussions-server";
+import { getCourseScope } from "@/lib/courses-server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { BoardsPanel } from "@/components/discussions/BoardsPanel";
 
@@ -9,7 +10,8 @@ export default async function DiscussionsPage() {
   const user = asProfile(await requireUser());
   const boards = await getBoardsForUser(user);
 
-  const classIds = await getUserClassIds(user);
+  // Current course's periods (a student's: only their own).
+  const { classIds } = await getCourseScope();
   let classes: Array<{ id: string; name: string }> = [];
   if (classIds.length > 0) {
     const supabase = await createClient();

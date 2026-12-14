@@ -106,7 +106,7 @@ export async function submitAssignment(
     return { ok: false, error: "Not authorized" };
   }
 
-  // Auto-publish to StarHub when the instructor turned on the flag for
+  // Auto-publish to Constellation when the instructor turned on the flag for
   // this assignment. Video types (devlog, video_response) are deliberately
   // excluded here — their consent comes from the student via the
   // recording UI, never auto-set by the submit path.

@@ -143,7 +143,7 @@ export function generatePassword(): string {
 // =============================================================
 export async function importRoster(
   rows: RosterRow[],
-  options: { term: string; class_id?: string }
+  options: { term: string; course_id: string; class_id?: string }
 ): Promise<ImportResult> {
   const supabase = createAdminClient();
   const result: ImportResult = {
@@ -181,6 +181,7 @@ export async function importRoster(
         .select("id")
         .eq("name", section)
         .eq("term", options.term)
+        .eq("course_id", options.course_id)
         .maybeSingle();
 
       if (existing) {
@@ -188,7 +189,7 @@ export async function importRoster(
       } else {
         const { data: newClass, error } = await supabase
           .from("classes")
-          .insert({ name: section, term: options.term })
+          .insert({ name: section, term: options.term, course_id: options.course_id })
           .select("id")
           .single();
 

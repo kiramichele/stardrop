@@ -7,7 +7,7 @@ export default async function NewStarhubPostPage() {
   return (
     <>
       <PageHeader
-        eyebrow="StarHub"
+        eyebrow="Constellation"
         title="New post"
         description="Share a note, screenshots, or a video of your work — like a shot of your Unity editor. Add text, media, or both."
       />

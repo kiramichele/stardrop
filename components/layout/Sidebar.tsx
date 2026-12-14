@@ -2,21 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { teacherNav, studentNav, limitedStaffNav } from "./nav";
+import { teacherNav, studentNav, limitedStaffNav, navForCourse } from "./nav";
+import { CourseSwitcher, type SwitcherCourse } from "./CourseSwitcher";
+import type { CourseToolKey } from "@/lib/courses";
 
 interface SidebarProps {
   role: "teacher" | "student";
   limited?: boolean;
+  tools: CourseToolKey[];
+  courses: SwitcherCourse[];
+  currentCourseId: string | null;
 }
 
-export function Sidebar({ role, limited = false }: SidebarProps) {
+export function Sidebar({
+  role,
+  limited = false,
+  tools,
+  courses,
+  currentCourseId,
+}: SidebarProps) {
   const pathname = usePathname();
-  const items =
+  const items = navForCourse(
     role === "teacher"
       ? limited
         ? limitedStaffNav
         : teacherNav
-      : studentNav;
+      : studentNav,
+    tools
+  );
   const home = limited ? "/teacher/classes" : role === "teacher" ? "/teacher" : "/student";
 
   return (
@@ -26,10 +39,8 @@ export function Sidebar({ role, limited = false }: SidebarProps) {
           <h1 className="font-display text-2xl text-terracotta-700 leading-none">
             Stardrop
           </h1>
-          <p className="text-[0.7rem] uppercase tracking-wide-label text-wood-500 mt-1.5 font-semibold">
-            Game Design
-          </p>
         </Link>
+        <CourseSwitcher courses={courses} currentId={currentCourseId} />
       </div>
 
       <nav className="flex-1 px-3 py-2 space-y-0.5">

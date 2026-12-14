@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ClipboardList, ArrowRight, Clock, GraduationCap } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
+import { getCourseScope } from "@/lib/courses-server";
 import {
   computeLateness,
   effectiveDueDate,
@@ -31,7 +32,7 @@ export default async function StudentAssignmentsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Game Design"
+        eyebrow={(await getCourseScope()).course?.name ?? "Your course"}
         title="Assignments"
         description="Organized by unit and lesson, with due dates and status."
       />

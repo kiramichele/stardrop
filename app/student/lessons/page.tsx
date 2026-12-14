@@ -1,5 +1,6 @@
 import { BookOpen, Check } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
+import { getCourseScope } from "@/lib/courses-server";
 import { getUnitsForStudent } from "@/lib/lessons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
@@ -19,7 +20,7 @@ export default async function StudentLessonsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Game Design"
+        eyebrow={(await getCourseScope()).course?.name ?? "Your course"}
         title="Lessons"
         description="Work through units in order. Each lesson builds on the last."
       />

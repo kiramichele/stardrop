@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCourseName } from "@/lib/courses-server";
 
 // Public, no-login lesson view — the link teachers paste into Canvas.
 // Only published lessons are reachable; everything else 404s.
@@ -13,7 +14,7 @@ const getPublicLesson = cache(async function getPublicLesson(
   const admin = createAdminClient();
   const { data: lesson } = await admin
     .from("lessons")
-    .select("id, title, html_url, published, units(title)")
+    .select("id, title, html_url, published, units(title, course_id)")
     .eq("id", lessonId)
     .eq("published", true)
     .maybeSingle();
@@ -29,7 +30,14 @@ const getPublicLesson = cache(async function getPublicLesson(
     if (data) html = await data.text();
   }
 
-  return { title: lesson.title, unitTitle: unit?.title ?? null, html };
+  const courseName = unit ? await getCourseName(unit.course_id) : null;
+
+  return {
+    title: lesson.title,
+    unitTitle: unit?.title ?? null,
+    courseName,
+    html,
+  };
 });
 
 export async function generateMetadata({
@@ -60,7 +68,7 @@ export default async function PublicLessonPage({
               Stardrop
             </span>
             <span className="text-[0.7rem] uppercase tracking-wide-label text-wood-500 font-semibold">
-              Game Design
+              {lesson.courseName}
             </span>
           </p>
           {lesson.unitTitle && (

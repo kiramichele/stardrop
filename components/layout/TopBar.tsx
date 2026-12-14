@@ -6,12 +6,17 @@ import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { MobileNav } from "./MobileNav";
 import type { UserProfile } from "@/lib/profile";
+import type { CourseToolKey } from "@/lib/courses";
+import type { SwitcherCourse } from "./CourseSwitcher";
 
 interface TopBarProps {
   user: UserProfile;
+  tools: CourseToolKey[];
+  courses: SwitcherCourse[];
+  currentCourseId: string | null;
 }
 
-export function TopBar({ user }: TopBarProps) {
+export function TopBar({ user, tools, courses, currentCourseId }: TopBarProps) {
   const roleLabel = user.role === "teacher" ? "Teacher" : "Student";
 
   return (
@@ -19,6 +24,9 @@ export function TopBar({ user }: TopBarProps) {
       <MobileNav
         role={user.role === "teacher" ? "teacher" : "student"}
         limited={user.role === "teacher" && user.limited_staff}
+        tools={tools}
+        courses={courses}
+        currentCourseId={currentCourseId}
       />
       <ThemeToggle />
       <NotificationBell userId={user.id} />

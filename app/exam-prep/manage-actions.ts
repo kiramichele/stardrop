@@ -4,6 +4,7 @@ import Papa from "papaparse";
 import { revalidatePath } from "next/cache";
 import { requireTeacher } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireCourseId } from "@/lib/courses-server";
 
 // Teacher content management for the exam-prep section — create, edit,
 // delete, and CSV import for the glossary, question bank, and code
@@ -37,7 +38,8 @@ export async function createGlossaryTerm(fd: FormData): Promise<void> {
   const term = field(fd, "term");
   const definition = field(fd, "definition");
   if (!term || !definition) return;
-  await createAdminClient().from("glossary_terms").insert({ term, definition });
+  await createAdminClient().from("glossary_terms")
+    .insert({ term, definition, course_id: await requireCourseId() });
   revalidateExamPrep();
 }
 
@@ -86,9 +88,10 @@ export async function importGlossaryCsv(
 
   let added = 0;
   if (rows.length > 0) {
+    const course_id = await requireCourseId();
     const { error } = await createAdminClient()
       .from("glossary_terms")
-      .insert(rows);
+      .insert(rows.map((r) => ({ ...r, course_id })));
     if (error) errors.push(error.message);
     else added = rows.length;
   }
@@ -149,7 +152,8 @@ export async function createQuestion(fd: FormData): Promise<void> {
   await requireTeacher();
   const q = readQuestion(fd);
   if (!questionComplete(q)) return;
-  await createAdminClient().from("exam_questions").insert(q);
+  await createAdminClient().from("exam_questions")
+    .insert({ ...q, course_id: await requireCourseId() });
   revalidateExamPrep();
 }
 
@@ -209,9 +213,10 @@ export async function importQuestionsCsv(
 
   let added = 0;
   if (rows.length > 0) {
+    const course_id = await requireCourseId();
     const { error } = await createAdminClient()
       .from("exam_questions")
-      .insert(rows);
+      .insert(rows.map((r) => ({ ...r, course_id })));
     if (error) errors.push(error.message);
     else added = rows.length;
   }
@@ -229,6 +234,7 @@ export async function createCodeExample(fd: FormData): Promise<void> {
   const code = (fd.get("code") ?? "").toString();
   if (!title || !code.trim()) return;
   await createAdminClient().from("code_examples").insert({
+    course_id: await requireCourseId(),
     title,
     description: field(fd, "description"),
     code,
@@ -297,9 +303,10 @@ export async function importCodeExamplesCsv(
 
   let added = 0;
   if (rows.length > 0) {
+    const course_id = await requireCourseId();
     const { error } = await createAdminClient()
       .from("code_examples")
-      .insert(rows);
+      .insert(rows.map((r) => ({ ...r, course_id })));
     if (error) errors.push(error.message);
     else added = rows.length;
   }

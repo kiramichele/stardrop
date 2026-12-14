@@ -10,8 +10,7 @@ import { todayDateString, formatClassDate } from "@/lib/slideshows";
 import type { LinkedAssignment } from "@/lib/slideshows-server";
 import { getEventsForDate } from "@/lib/calendar-server";
 import { dominantDayType, CATEGORY_META } from "@/lib/calendar";
-import { getCurrentUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getCourseScope } from "@/lib/courses-server";
 
 export async function TodaySlideshow({
   role,
@@ -19,25 +18,20 @@ export async function TodaySlideshow({
   role: "teacher" | "student";
 }) {
   const today = todayDateString();
-  const [slideshow, events, dueAssignmentsRaw, user] = await Promise.all([
+  const [slideshow, events, dueAssignmentsRaw, scope] = await Promise.all([
     getSlideshowByDate(today),
     getEventsForDate(today),
     getAssignmentsDueOn(today),
-    getCurrentUser(),
+    getCourseScope(),
   ]);
   const dayType = dominantDayType(events);
 
   // Assignments are one copy per class. Show a student only their class's
   // copies, and collapse the rest to one entry per assignment (teachers too).
-  let enrolledClassIds: Set<string> | null = null;
-  if (role === "student" && user) {
-    const admin = createAdminClient();
-    const { data: enr } = await admin
-      .from("enrollments")
-      .select("class_id")
-      .eq("user_id", user.id);
-    enrolledClassIds = new Set((enr ?? []).map((e) => e.class_id));
-  }
+  // (For a student, scope.classIds is already just their own periods in
+  // the current course.)
+  const enrolledClassIds: Set<string> | null =
+    role === "student" ? new Set(scope.classIds) : null;
   function forThisStudent(items: LinkedAssignment[]): LinkedAssignment[] {
     const seen = new Set<string>();
     return items

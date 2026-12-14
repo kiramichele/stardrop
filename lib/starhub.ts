@@ -1,4 +1,4 @@
-// Client-safe: StarHub types, kind labels, and pure helpers.
+// Client-safe: Constellation types, kind labels, and pure helpers.
 // Server-only queries live in lib/starhub-server.ts; code highlighting
 // lives in lib/code-highlight.ts (server-only, depends on shiki).
 
@@ -10,7 +10,7 @@ export type PortfolioLink = {
   url: string;
 };
 
-/** Public identity slice for the StarHub header + entry attribution. */
+/** Public identity slice for the Constellation header + entry attribution. */
 export type StarHubIdentity = {
   id: string;
   username: string;
@@ -161,7 +161,7 @@ export type PortfolioGist = {
 };
 
 /**
- * One thing on a student's StarHub. A union over the three sources:
+ * One thing on a student's Constellation. A union over the three sources:
  * a submission (auto-posted from an assignment), a free-form gist, or
  * a published showcase project.
  *
@@ -211,7 +211,7 @@ export type PortfolioEntry =
       createdAt: string;
     };
 
-/** Public URL for a StarHub post-media object (the `starhub` bucket). */
+/** Public URL for a Constellation post-media object (the `starhub` bucket). */
 export function starhubMediaUrl(storagePath: string): string {
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
   return `${base}/storage/v1/object/public/starhub/${storagePath}`;

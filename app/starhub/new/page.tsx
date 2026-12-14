@@ -21,7 +21,7 @@ export default async function NewStarhubEntryPage() {
     id: p.id,
     title: p.title,
     description: p.description,
-    // showcase_projects uses `published`, mapped here so StarHub doesn't
+    // showcase_projects uses `published`, mapped here so Constellation doesn't
     // have to know that field name.
     isPublic: p.published,
   }));
@@ -29,9 +29,9 @@ export default async function NewStarhubEntryPage() {
   return (
     <>
       <PageHeader
-        eyebrow="StarHub"
-        title="Add to my StarHub"
-        description="Feature work you've already made — pick a saved Playground program, a code-assignment submission, or a Showcase project."
+        eyebrow="Constellation"
+        title="Add to my Constellation"
+        description="Feature work you've already made — pick a saved Playground program or a code-assignment submission."
       />
       <AddToStarhubPicker
         username={user.username}

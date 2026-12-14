@@ -2,6 +2,7 @@
 
 export type Slideshow = {
   id: string;
+  courseId: string;
   classDate: string; // "YYYY-MM-DD"
   title: string;
   description: string | null;

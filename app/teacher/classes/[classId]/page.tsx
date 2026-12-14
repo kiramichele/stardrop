@@ -29,7 +29,7 @@ export default async function ClassDetailPage({
   const [{ data: klass }, colorMap] = await Promise.all([
     supabase
       .from("classes")
-      .select("id, name, period_number, term")
+      .select("id, name, period_number, term, course_id")
       .eq("id", classId)
       .single(),
     getClassColorMap(),
@@ -58,6 +58,7 @@ export default async function ClassDetailPage({
   const { data: allOtherClasses } = await supabase
     .from("classes")
     .select("id, name")
+    .eq("course_id", klass.course_id)
     .neq("id", classId)
     .order("period_number", { ascending: true, nullsFirst: false });
 

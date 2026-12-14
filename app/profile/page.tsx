@@ -19,7 +19,7 @@ export default async function ProfilePage() {
       <PageHeader
         eyebrow="Account"
         title="Your profile"
-        description="Manage your photo, password, display preferences, and your StarHub identity."
+        description="Manage your photo, password, display preferences, and your Constellation identity."
       />
       <ProfilePanels
         profile={user}

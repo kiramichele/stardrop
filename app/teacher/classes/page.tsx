@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Users, Upload, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getClassColorMap } from "@/lib/class-colors-server";
+import { getCourseScope } from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -10,11 +12,13 @@ import { ClassColorDot } from "@/components/ui/ClassColorDot";
 
 export default async function ClassesPage() {
   const supabase = await createClient();
+  const { course } = await getCourseScope();
 
   const [{ data: classes }, colorMap] = await Promise.all([
     supabase
       .from("classes")
       .select("id, name, period_number, term, enrollments(count)")
+      .eq("course_id", course?.id ?? NO_COURSE_ID)
       .order("period_number", { ascending: true, nullsFirst: false }),
     getClassColorMap(),
   ]);
@@ -24,7 +28,7 @@ export default async function ClassesPage() {
       <PageHeader
         eyebrow="Teacher"
         title="Classes"
-        description="Your three Game Design sections and their rosters."
+        description={`${course?.name ?? "This course"}'s periods and their rosters.`}
         action={
           <Link href="/teacher/classes/import">
             <Button>

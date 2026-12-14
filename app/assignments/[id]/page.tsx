@@ -5,6 +5,7 @@ import { redirect, notFound } from "next/navigation";
 import { LogIn } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCourseNameForClass } from "@/lib/courses-server";
 import { AssignmentTypeBadge } from "@/components/assignments/Badges";
 import type { AssignmentType } from "@/lib/assignments";
 
@@ -14,7 +15,7 @@ import type { AssignmentType } from "@/lib/assignments";
 // Only PUBLISHED assignments are exposed; anything else 404s.
 
 const PUBLIC_FIELDS =
-  "id, title, type, instructions, points, due_date, interactive_html_url, published";
+  "id, class_id, title, type, instructions, points, due_date, interactive_html_url, published";
 
 // The link in the URL may be a single assignment copy's id OR the shared
 // assignment_group_id — the one canonical link that covers every class period.
@@ -168,6 +169,7 @@ export default async function AssignmentLinkPage({
   // Signed out → read-only directions.
   const assignment = await getPublicAssignment(id);
   if (!assignment) notFound();
+  const courseName = await getCourseNameForClass(assignment.class_id);
 
   const loginHref = `/login?next=${encodeURIComponent(`/assignments/${id}`)}`;
   const dueText = assignment.due_date
@@ -189,7 +191,7 @@ export default async function AssignmentLinkPage({
               Stardrop
             </span>
             <span className="text-[0.7rem] uppercase tracking-wide-label text-wood-500 font-semibold">
-              Game Design
+              {courseName}
             </span>
           </p>
           <Link

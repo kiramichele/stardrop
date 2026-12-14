@@ -2,13 +2,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Slideshow } from "@/lib/slideshows";
 import { easternDateString } from "@/lib/slideshows";
 
-// =============================================================
-// TEMPORARY: the `slideshows` table isn't in types/database.ts yet.
-// After applying the migration, regenerate types and replace
-// slideshowsTable() with admin.from("slideshows") directly.
-// =============================================================
+import { getCourseScope, requireCourseId } from "@/lib/courses-server";
+import { NO_COURSE_ID } from "@/lib/courses";
+
+// Slideshows belong to a course (one per date per course). Reads use the
+// signed-in user's current course.
+
 type SlideshowRow = {
   id: string;
+  course_id: string;
   class_date: string;
   title: string;
   description: string | null;
@@ -38,50 +40,10 @@ export type SlideshowPatch = Partial<{
   updated_at: string;
 }>;
 
-type SlideshowsTable = {
-  select: (cols: string) => {
-    order: (
-      col: string,
-      opts: { ascending: boolean }
-    ) => Promise<{ data: SlideshowRow[] | null }>;
-    eq: (
-      col: string,
-      val: string
-    ) => { maybeSingle: () => Promise<{ data: SlideshowRow | null }> };
-  };
-  insert: (row: SlideshowInsert) => {
-    select: (cols: string) => {
-      single: () => Promise<{
-        data: { id: string } | null;
-        error: { message: string } | null;
-      }>;
-    };
-  };
-  update: (patch: SlideshowPatch) => {
-    eq: (
-      col: string,
-      val: string
-    ) => Promise<{ error: { message: string } | null }>;
-  };
-  delete: () => {
-    eq: (
-      col: string,
-      val: string
-    ) => Promise<{ error: { message: string } | null }>;
-  };
-};
-
-function slideshowsTable(
-  admin: ReturnType<typeof createAdminClient>
-): SlideshowsTable {
-  return (
-    admin as unknown as { from: (t: string) => SlideshowsTable }
-  ).from("slideshows");
-}
-
 function rowToSlideshow(r: SlideshowRow): Slideshow {
   return {
     id: r.id,
+    courseId: r.course_id,
     classDate: r.class_date,
     title: r.title,
     description: r.description,
@@ -92,44 +54,58 @@ function rowToSlideshow(r: SlideshowRow): Slideshow {
   };
 }
 
+async function currentCourseId(): Promise<string> {
+  return (await getCourseScope()).course?.id ?? NO_COURSE_ID;
+}
+
+/** The current course's slideshows, newest date first. */
 export async function getSlideshows(): Promise<Slideshow[]> {
-  const { data } = await slideshowsTable(createAdminClient())
+  const { data } = await createAdminClient()
+    .from("slideshows")
     .select("*")
+    .eq("course_id", await currentCourseId())
     .order("class_date", { ascending: false });
   return (data ?? []).map(rowToSlideshow);
 }
 
+/** The current course's slideshow for a date, if any. */
 export async function getSlideshowByDate(
   date: string
 ): Promise<Slideshow | null> {
-  const { data } = await slideshowsTable(createAdminClient())
+  const { data } = await createAdminClient()
+    .from("slideshows")
     .select("*")
+    .eq("course_id", await currentCourseId())
     .eq("class_date", date)
     .maybeSingle();
   return data ? rowToSlideshow(data) : null;
 }
 
 export async function getSlideshow(id: string): Promise<Slideshow | null> {
-  const { data } = await slideshowsTable(createAdminClient())
+  const { data } = await createAdminClient()
+    .from("slideshows")
     .select("*")
     .eq("id", id)
     .maybeSingle();
   return data ? rowToSlideshow(data) : null;
 }
 
+/** Insert into the current course. */
 export async function insertSlideshowRow(row: SlideshowInsert) {
-  return slideshowsTable(createAdminClient())
-    .insert(row)
+  const course_id = await requireCourseId();
+  return createAdminClient()
+    .from("slideshows")
+    .insert({ ...row, course_id })
     .select("id")
     .single();
 }
 
 export async function updateSlideshowRow(id: string, patch: SlideshowPatch) {
-  return slideshowsTable(createAdminClient()).update(patch).eq("id", id);
+  return createAdminClient().from("slideshows").update(patch).eq("id", id);
 }
 
 export async function deleteSlideshowRow(id: string) {
-  return slideshowsTable(createAdminClient()).delete().eq("id", id);
+  return createAdminClient().from("slideshows").delete().eq("id", id);
 }
 
 /** Resolve a slideshow's linked lesson/assignment ids to titles. */
@@ -171,17 +147,19 @@ export async function resolveSlideshowLinks(s: Slideshow): Promise<{
 }
 
 /**
- * Published assignments whose due date lands on `date` ("YYYY-MM-DD"), compared
+ * Published assignments (in the current course's periods) whose due date lands on `date` ("YYYY-MM-DD"), compared
  * in Eastern time. Powers the "assignments due today" line on the daily plan.
  */
 export async function getAssignmentsDueOn(
   date: string
 ): Promise<LinkedAssignment[]> {
   const admin = createAdminClient();
+  const { classIds } = await getCourseScope();
   const { data } = await admin
     .from("assignments")
     .select("id, title, due_date, class_id, assignment_group_id")
-    .eq("published", true);
+    .eq("published", true)
+    .in("class_id", classIds);
   return (data ?? [])
     .filter(
       (a) =>

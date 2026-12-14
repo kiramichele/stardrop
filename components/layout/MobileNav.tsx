@@ -5,7 +5,9 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { teacherNav, studentNav, limitedStaffNav } from "./nav";
+import { teacherNav, studentNav, limitedStaffNav, navForCourse } from "./nav";
+import { CourseSwitcher, type SwitcherCourse } from "./CourseSwitcher";
+import type { CourseToolKey } from "@/lib/courses";
 
 /**
  * Hamburger button + slide-in drawer for navigation on small screens.
@@ -15,14 +17,22 @@ import { teacherNav, studentNav, limitedStaffNav } from "./nav";
 export function MobileNav({
   role,
   limited = false,
+  tools,
+  courses,
+  currentCourseId,
 }: {
   role: "teacher" | "student";
   limited?: boolean;
+  tools: CourseToolKey[];
+  courses: SwitcherCourse[];
+  currentCourseId: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const items =
-    role === "teacher" ? (limited ? limitedStaffNav : teacherNav) : studentNav;
+  const items = navForCourse(
+    role === "teacher" ? (limited ? limitedStaffNav : teacherNav) : studentNav,
+    tools
+  );
   const home = limited
     ? "/teacher/classes"
     : role === "teacher"
@@ -74,14 +84,17 @@ export function MobileNav({
           <div className="fixed inset-0 z-50 flex md:hidden">
             <div className="flex h-full w-64 max-w-[80vw] flex-col bg-cream-50 shadow-cozy-lg animate-fade-in">
             <div className="flex items-center justify-between border-b border-wood-100/70 px-5 py-5">
-              <Link href={home} className="block">
-                <h1 className="font-display text-2xl leading-none text-terracotta-700">
-                  Stardrop
-                </h1>
-                <p className="mt-1 text-[0.7rem] font-semibold uppercase tracking-wide-label text-wood-500">
-                  Game Design
-                </p>
-              </Link>
+              <div className="min-w-0 flex-1 mr-2">
+                <Link href={home} className="block">
+                  <h1 className="font-display text-2xl leading-none text-terracotta-700">
+                    Stardrop
+                  </h1>
+                </Link>
+                <CourseSwitcher
+                  courses={courses}
+                  currentId={currentCourseId}
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
