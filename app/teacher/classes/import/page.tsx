@@ -69,6 +69,15 @@ export default async function ImportPage() {
                 existing class to import into.
               </dd>
             </div>
+            <div>
+              <dt className="label-eyebrow mb-1">Canvas exports work too</dt>
+              <dd className="text-wood-600 text-xs leading-relaxed">
+                Upload a Canvas gradebook export (Grades → Export) as is.
+                Names, school emails and SIS IDs are read from it. Each
+                student&apos;s section becomes its period name (like
+                &quot;Period 4th Block&quot;), unless you pick a class above.
+              </dd>
+            </div>
           </dl>
           <a
             href="/roster-template.csv"

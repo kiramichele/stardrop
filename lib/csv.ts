@@ -43,16 +43,26 @@ export function parseRosterCsv(csvText: string): {
   rows: RosterRow[];
   errors: Array<{ row: number; message: string }>;
 } {
-  const parsed = Papa.parse<Record<string, string>>(csvText, {
-    header: true,
-    skipEmptyLines: true,
-    transformHeader: (h) => h.trim().toLowerCase(),
-  });
+  const parsed = Papa.parse<Record<string, string>>(
+    csvText.replace(/^﻿/, ""),
+    {
+      header: true,
+      skipEmptyLines: true,
+      transformHeader: (h) => h.trim().toLowerCase(),
+    }
+  );
 
   const rows: RosterRow[] = [];
   const errors: Array<{ row: number; message: string }> = [];
+  const canvas = isCanvasExport(parsed.meta.fields ?? []);
 
-  parsed.data.forEach((raw, i) => {
+  parsed.data.forEach((original, i) => {
+    let raw: Record<string, string | undefined> = original;
+    if (canvas) {
+      const mapped = fromCanvasRow(original);
+      if (!mapped) return; // "Points Possible", Test Student, etc.
+      raw = mapped;
+    }
     const result = rosterRowSchema.safeParse(raw);
     if (!result.success) {
       errors.push({
@@ -65,6 +75,48 @@ export function parseRosterCsv(csvText: string): {
   });
 
   return { rows, errors };
+}
+
+// =============================================================
+// Canvas gradebook exports (Grades → Export) work as rosters too:
+//   Student            "Last, First"
+//   SIS User ID        school student id   → student_id
+//   SIS Login ID       school email        → real_email
+//   Section            "{11.4710000-204}Course[Teacher]|Period 4th Block"
+//                                          → section "Period 4th Block"
+// =============================================================
+function isCanvasExport(fields: string[]): boolean {
+  return fields.includes("student") && fields.includes("sis login id");
+}
+
+function fromCanvasRow(
+  raw: Record<string, string>
+): Record<string, string | undefined> | null {
+  const name = (raw["student"] ?? "").trim();
+  const email = (raw["sis login id"] ?? "").trim();
+  // The "Points Possible" row and other non-student rows have no login.
+  if (!name || !email || /^points possible$/i.test(name)) return null;
+  if (/^student,\s*test$/i.test(name)) return null; // Canvas Test Student
+
+  const comma = name.indexOf(",");
+  const last_name = comma >= 0 ? name.slice(0, comma).trim() : "";
+  const first_name = comma >= 0 ? name.slice(comma + 1).trim() : name;
+
+  const rawSection = (raw["section"] ?? "").trim();
+  // Canvas joins several sections with ", "; keep the first. The part
+  // after "|" is the readable period name.
+  const firstSection = rawSection.split(/,\s*(?=\{)/)[0];
+  const section = firstSection.includes("|")
+    ? firstSection.slice(firstSection.lastIndexOf("|") + 1).trim()
+    : firstSection.replace(/^\{[^}]*\}/, "").trim();
+
+  return {
+    first_name,
+    last_name,
+    real_email: email,
+    student_id: (raw["sis user id"] ?? "").trim() || undefined,
+    section: section || undefined,
+  };
 }
 
 // =============================================================
