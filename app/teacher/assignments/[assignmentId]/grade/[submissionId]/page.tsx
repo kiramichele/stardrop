@@ -2,6 +2,7 @@ import Link from "next/link";
 import { assignmentLanguage, resolveAssignmentRunMode } from "@/lib/playground";
 import { isPackedDual, unpackDual } from "@/lib/pseudocode";
 import { stripBlocks } from "@/lib/blocks";
+import { CodeFilesPanel } from "@/components/python/CodeFilesPanel";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireFullTeacher } from "@/lib/auth";
@@ -238,6 +239,13 @@ export default async function GradeSubmissionPage({
                   {stripBlocks(content)}
                 </pre>
               )}
+              <div className="mt-3">
+                <CodeFilesPanel
+                  owner={{ kind: "submission", id: submissionId }}
+                  title="Student's files"
+                  emptyText="No files uploaded."
+                />
+              </div>
             </div>
           )}
 

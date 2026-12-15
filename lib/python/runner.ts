@@ -7,6 +7,7 @@
 // don't freeze the page; turtle.py draws on a canvas).
 
 import { TurtleCanvas } from "./turtle-canvas";
+import type { CodeFile } from "@/lib/code-files";
 
 const PYODIDE_VERSION = "314.0.8";
 const INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -98,6 +99,50 @@ const bridge = {
 
 export type RunStatus = "ok" | "error" | "stopped";
 
+// Uploaded files (CSVs, pygame images…) are copied into Python's working
+// folder before each run. Bytes are cached by file id (a replaced file
+// gets a new id), and files from the previous run that are gone now are
+// removed, so the folder always matches the file list.
+const fileBytes = new Map<string, Uint8Array>();
+let writtenFiles = new Set<string>();
+
+async function syncFiles(
+  py: Pyodide,
+  files: CodeFile[],
+  onError: (msg: string) => void
+) {
+  const cwd: string = py.FS.cwd();
+  const names = new Set(files.map((f) => f.name));
+  for (const name of writtenFiles) {
+    if (!names.has(name)) {
+      try {
+        py.FS.unlink(`${cwd}/${name}`);
+      } catch {
+        // Already gone (the program may have deleted it).
+      }
+    }
+  }
+  writtenFiles = new Set();
+  await Promise.all(
+    files.map(async (f) => {
+      let bytes = fileBytes.get(f.id);
+      if (!bytes) {
+        try {
+          const res = await fetch(f.url);
+          if (!res.ok) throw new Error(String(res.status));
+          bytes = new Uint8Array(await res.arrayBuffer());
+          fileBytes.set(f.id, bytes);
+        } catch {
+          onError(`Couldn't load ${f.name}. Try running again.\n`);
+          return;
+        }
+      }
+      py.FS.writeFile(`${cwd}/${f.name}`, bytes);
+      writtenFiles.add(f.name);
+    })
+  );
+}
+
 export type PythonRunHooks = {
   onOutput: (text: string, stream: "out" | "err") => void;
   /** Ask the student for a line of input; resolve null if stopped. */
@@ -109,6 +154,8 @@ export type PythonRunHooks = {
   /** The program finished but left turtle key/click/timer handlers. */
   onListening: () => void;
   onTitle?: (title: string) => void;
+  /** Files to put in Python's working folder before the run. */
+  getFiles?: () => Promise<CodeFile[]>;
 };
 
 /**
@@ -185,6 +232,16 @@ export class PythonRun {
       });
     } catch {
       // A failed download surfaces as ModuleNotFoundError when it runs.
+    }
+    if (this.hooks.getFiles) {
+      this.hooks.onLoading("Loading your files…");
+      let files: CodeFile[] = [];
+      try {
+        files = await this.hooks.getFiles();
+      } catch {
+        this.hooks.onOutput("Couldn't load your files.\n", "err");
+      }
+      await syncFiles(py, files, (msg) => this.hooks.onOutput(msg, "err"));
     }
     this.hooks.onLoading(null);
     if (this.stopRequested) return "stopped";

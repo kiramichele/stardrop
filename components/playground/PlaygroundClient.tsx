@@ -48,6 +48,8 @@ import {
 } from "@/components/editor/SymbolButtons";
 import { CodeRunner } from "./CodeRunner";
 import { PythonRunner } from "@/components/python/PythonRunner";
+import { CodeFilesPanel } from "@/components/python/CodeFilesPanel";
+import { listCodeFiles } from "@/app/code-files/actions";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
 
 const Editor = dynamic(
@@ -625,10 +627,40 @@ export function PlaygroundClient({
             Pseudocode is for planning, so it doesn&apos;t run. Switch to
             Pseudocode + Python to write the Python version next to it.
           </p>
-        ) : isDual(language) ? (
-          <PythonRunner getCode={() => unpackDual(codeRef.current).python} />
-        ) : isPythonLanguage(language) ? (
-          <PythonRunner getCode={() => codeRef.current} />
+        ) : isDual(language) || isPythonLanguage(language) ? (
+          <>
+            <div className="mb-4">
+              {loadedProgram ? (
+                <CodeFilesPanel
+                  owner={{ kind: "program", id: loadedProgram.id }}
+                  editable={isOwnedByMe}
+                  title="Files"
+                  emptyText="Add CSVs, images or sounds your program opens."
+                  hint='Open them by name, like open("data.csv") or pygame.image.load("player.png").'
+                />
+              ) : (
+                <p className="text-xs text-wood-500">
+                  Save your program to add files it can open (CSVs, images,
+                  sounds).
+                </p>
+              )}
+            </div>
+            <PythonRunner
+              getCode={() =>
+                isDual(language)
+                  ? unpackDual(codeRef.current).python
+                  : codeRef.current
+              }
+              getFiles={async () => {
+                if (!loadedProgram) return [];
+                const r = await listCodeFiles({
+                  kind: "program",
+                  id: loadedProgram.id,
+                });
+                return r.ok ? r.files : [];
+              }}
+            />
+          </>
         ) : (
           <CodeRunner
             getCode={() => codeRef.current}

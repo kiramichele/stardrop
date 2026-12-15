@@ -37,6 +37,7 @@ import { getTeacherPeerReview } from "@/lib/peer-review-server";
 import { getRubricsForTeacher } from "@/lib/rubrics-server";
 import { getUnitsForTeacher } from "@/lib/lessons";
 import { AssignmentSettingsForm } from "@/components/assignments/AssignmentSettingsForm";
+import { CodeFilesPanel } from "@/components/python/CodeFilesPanel";
 import { GroupManager } from "@/components/assignments/GroupManager";
 import { VoiceActivityPanel } from "@/components/assignments/VoiceActivityPanel";
 import { isVoiceChatConfigured } from "@/lib/voice-server";
@@ -580,6 +581,18 @@ export default async function AssignmentDetailPage({
               collabConfig={collabConfig}
             />
           </Card>
+
+          {isCode &&
+            (resolvedCodeRunMode === "python" ||
+              resolvedCodeRunMode === "pseudo_python") && (
+              <CodeFilesPanel
+                owner={{ kind: "assignment", id: assignmentId }}
+                editable
+                title="Files for students' programs"
+                emptyText="None yet. Add CSV datasets, images or sounds."
+                hint='Every student gets these when they press Run, and can open them by name, like open("data.csv"). A student who adds a file with the same name uses theirs instead.'
+              />
+            )}
 
           <CopyToClassPanel
             assignmentId={assignmentId}

@@ -16,6 +16,7 @@ import {
   PYGAME_CANVAS_ID,
   type RunStatus,
 } from "@/lib/python/runner";
+import type { CodeFile } from "@/lib/code-files";
 
 type Chunk = { text: string; err: boolean };
 type Phase = "idle" | "running" | "listening" | "done";
@@ -26,7 +27,14 @@ const MAX_OUTPUT = 100_000;
  * Run button + console (+ a canvas when the program uses turtle or
  * pygame) for Python. Everything runs in the student's browser.
  */
-export function PythonRunner({ getCode }: { getCode: () => string }) {
+export function PythonRunner({
+  getCode,
+  getFiles,
+}: {
+  getCode: () => string;
+  /** Uploaded files the program can open (fetched fresh each run). */
+  getFiles?: () => Promise<CodeFile[]>;
+}) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [loading, setLoading] = useState<string | null>(null);
   const [status, setStatus] = useState<RunStatus | null>(null);
@@ -122,6 +130,7 @@ export function PythonRunner({ getCode }: { getCode: () => string }) {
         onCanvas: setCanvasKind,
         onListening: () => setPhase("listening"),
         onTitle: setTitle,
+        getFiles,
       },
       () => turtleRef.current,
       () => pygameRef.current

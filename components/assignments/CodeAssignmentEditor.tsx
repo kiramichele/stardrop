@@ -21,6 +21,9 @@ import {
 import { packDual, unpackDual } from "@/lib/pseudocode";
 import { packBlocks, stripBlocks, unpackBlocks } from "@/lib/blocks";
 import { BlocklyEditor } from "@/components/blocks/BlocklyEditor";
+import { CodeFilesPanel } from "@/components/python/CodeFilesPanel";
+import { listCodeFiles } from "@/app/code-files/actions";
+import { mergeCodeFiles, type CodeFile } from "@/lib/code-files";
 import {
   ensureSubmission,
   saveDraft,
@@ -95,6 +98,44 @@ export function CodeAssignmentEditor({
     hasUncommittedChanges: false,
   });
   const needsCommit = requireCommit && commitStatus.commitCount === 0;
+  const [teacherFileCount, setTeacherFileCount] = useState(0);
+
+  /** Teacher's starter files + the student's own (theirs win on name). */
+  async function runFiles(): Promise<CodeFile[]> {
+    const [fromTeacher, mine] = await Promise.all([
+      listCodeFiles({ kind: "assignment", id: assignmentId }),
+      submissionId
+        ? listCodeFiles({ kind: "submission", id: submissionId })
+        : Promise.resolve({ ok: true as const, files: [] as CodeFile[] }),
+    ]);
+    return mergeCodeFiles(
+      fromTeacher.ok ? fromTeacher.files : [],
+      mine.ok ? mine.files : []
+    );
+  }
+
+  const filesPanel = (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+      <div className={teacherFileCount ? "" : "hidden"}>
+        <CodeFilesPanel
+          owner={{ kind: "assignment", id: assignmentId }}
+          title="Files from your teacher"
+          onFilesChange={(f) => setTeacherFileCount(f.length)}
+        />
+      </div>
+      <CodeFilesPanel
+        owner={submissionId ? { kind: "submission", id: submissionId } : null}
+        ensureOwner={async () => {
+          const id = await ensureSub();
+          return id ? { kind: "submission", id } : null;
+        }}
+        editable
+        title="Your files"
+        emptyText="Add CSVs, images or sounds your program opens."
+        hint='Open them by name, like open("data.csv") or pygame.image.load("player.png").'
+      />
+    </div>
+  );
   // Grading no longer locks editing — students can turn in a revision any
   // time, so `isLocked` stays false; `isGraded` just drives the copy below.
   const isLocked = false;
@@ -256,7 +297,8 @@ export function CodeAssignmentEditor({
           <h3 className="font-display text-lg text-wood-900 mb-3">
             Try it out
           </h3>
-          <PythonRunner getCode={() => code} />
+          {filesPanel}
+          <PythonRunner getCode={() => code} getFiles={runFiles} />
         </Card>
       )}
       {codeRunMode === "pseudo_python" && (
@@ -264,7 +306,11 @@ export function CodeAssignmentEditor({
           <h3 className="font-display text-lg text-wood-900 mb-3">
             Try your Python
           </h3>
-          <PythonRunner getCode={() => unpackDual(code).python} />
+          {filesPanel}
+          <PythonRunner
+            getCode={() => unpackDual(code).python}
+            getFiles={runFiles}
+          />
         </Card>
       )}
 

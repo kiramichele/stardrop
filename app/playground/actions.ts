@@ -10,6 +10,7 @@ import {
   deleteProgramRecord,
   getProgram,
 } from "@/lib/playground-server";
+import { deleteAllCodeFilesFor } from "@/lib/code-files-server";
 import { getUnitySimulationEnabled } from "@/lib/app-settings-server";
 
 const TITLE_MAX = 120;
@@ -152,7 +153,10 @@ export async function deleteProgram(
     user.id,
     user.role === "teacher"
   );
-  if (result.ok) revalidatePath("/playground");
+  if (result.ok) {
+    await deleteAllCodeFilesFor({ kind: "program", id: programId });
+    revalidatePath("/playground");
+  }
   return result;
 }
 
