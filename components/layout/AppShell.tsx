@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Archive } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
+import { ShellProvider, ShellMain } from "./ShellContext";
 import type { UserProfile } from "@/lib/profile";
 import { getCourseScope } from "@/lib/courses-server";
 
@@ -26,6 +27,7 @@ export async function AppShell({ children, user }: AppShellProps) {
   const currentCourseId = scope.course?.id ?? null;
 
   return (
+    <ShellProvider>
     <div
       className={[
         "flex min-h-screen",
@@ -63,10 +65,9 @@ export async function AppShell({ children, user }: AppShellProps) {
             )}
           </div>
         )}
-        <main className="flex-1 px-6 md:px-10 py-8 max-w-6xl w-full mx-auto animate-fade-in">
-          {children}
-        </main>
+        <ShellMain>{children}</ShellMain>
       </div>
     </div>
+    </ShellProvider>
   );
 }

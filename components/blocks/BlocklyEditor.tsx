@@ -13,7 +13,7 @@ import type { BlocksState } from "@/lib/blocks";
 export function BlocklyEditor({
   initialState,
   onChange,
-  height = "60vh",
+  height = "72vh",
 }: {
   initialState: BlocksState | null;
   /** Called after every edit with the Python and the block layout. */
@@ -101,7 +101,7 @@ export function BlocklyEditor({
   }, []);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[3fr_2fr] gap-4">
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
       <div className="rounded-cozy-lg overflow-hidden border border-wood-200 shadow-cozy bg-white flex flex-col">
         <div className="flex items-center gap-2 px-4 py-2 bg-cream-100 border-b border-wood-100 text-xs text-wood-600">
           <Puzzle className="w-3.5 h-3.5" strokeWidth={2} />

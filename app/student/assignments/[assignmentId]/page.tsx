@@ -38,6 +38,7 @@ import { GroupPanel } from "@/components/assignments/GroupPanel";
 import { CollaborativeCodeEditor } from "@/components/assignments/CollaborativeCodeEditor";
 import { FeedbackThread } from "@/components/feedback/FeedbackThread";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { FocusMode } from "@/components/layout/ShellContext";
 import { Card } from "@/components/ui/Card";
 import { ReadAloudButton } from "@/components/ui/ReadAloudButton";
 import { ReadAloudBar } from "@/components/ui/ReadAloudBar";
@@ -166,6 +167,8 @@ export default async function StudentAssignmentPage({
   return (
     <>
       <ActivityTracker assignmentId={assignment.id} />
+      {/* Code needs room: slim sidebar rail + full-width page. */}
+      {assignment.type === "code" && <FocusMode />}
 
       <Link
         href="/student/assignments"
@@ -247,8 +250,20 @@ export default async function StudentAssignmentPage({
         </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
+      <div
+        className={
+          assignment.type === "code"
+            ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_17rem] gap-6"
+            : "grid grid-cols-1 lg:grid-cols-3 gap-6"
+        }
+      >
+        <div
+          className={
+            assignment.type === "code"
+              ? "space-y-6 min-w-0"
+              : "lg:col-span-2 space-y-6"
+          }
+        >
           {assignment.type === "code" && (
             <>
               {assignment.interactive_html_url && (
