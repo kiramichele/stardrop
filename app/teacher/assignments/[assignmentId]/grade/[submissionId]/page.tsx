@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { assignmentLanguage, resolveAssignmentRunMode } from "@/lib/playground";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireFullTeacher } from "@/lib/auth";
@@ -486,6 +487,12 @@ export default async function GradeSubmissionPage({
                 commits={commitHistory.commits}
                 headCode={commitHistory.headCode}
                 submittedCode={content}
+                language={assignmentLanguage(
+                  resolveAssignmentRunMode(
+                    (assignment as { code_run_mode?: string | null } | null)
+                      ?.code_run_mode
+                  )
+                )}
               />
             </Card>
           )}

@@ -46,7 +46,7 @@ export const COURSE_TOOLS: CourseTool[] = [
   {
     key: "playground",
     label: "Playground",
-    description: "C# / Unity code playground",
+    description: "Python, C#, and Unity code playground",
     hrefs: ["/playground"],
   },
   {
@@ -58,7 +58,7 @@ export const COURSE_TOOLS: CourseTool[] = [
   {
     key: "cheatsheet",
     label: "Cheat sheet",
-    description: "C# and Unity API reference",
+    description: "Python, C#, and Unity reference",
     hrefs: ["/cheatsheet"],
   },
   {

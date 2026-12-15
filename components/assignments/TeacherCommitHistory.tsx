@@ -12,6 +12,8 @@ interface TeacherCommitHistoryProps {
   commits: CommitSummary[];
   headCode: string | null;
   submittedCode: string;
+  /** Monaco language id for the diffs. */
+  language?: string;
 }
 
 /** Read-only view of a student's commit history on the grading page. */
@@ -19,6 +21,7 @@ export function TeacherCommitHistory({
   commits,
   headCode,
   submittedCode,
+  language,
 }: TeacherCommitHistoryProps) {
   const [showAll, setShowAll] = useState(false);
   const first = commits[commits.length - 1];
@@ -59,6 +62,7 @@ export function TeacherCommitHistory({
         fetchVersions={getCommitVersionsForTeacher}
         compareTo={{ code: submittedCode, label: "Submission" }}
         diffHeight="420px"
+        language={language}
         emptyText={
           <p className="italic">
             No commits — the student never saved a named version.

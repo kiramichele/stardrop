@@ -8,7 +8,10 @@ import {
   SUPPORTED_TYPES,
   type AssignmentType,
 } from "@/lib/assignments";
-import { ASSIGNMENT_RUN_MODE_LABELS } from "@/lib/playground";
+import {
+  ASSIGNMENT_RUN_MODE_LABELS,
+  assignmentRunModeOptions,
+} from "@/lib/playground";
 import { getRubricsForTeacher } from "@/lib/rubrics-server";
 import { rubricMaxPoints } from "@/lib/rubrics";
 import { getUnitsForTeacher } from "@/lib/lessons";
@@ -31,7 +34,10 @@ import { getCourseScope } from "@/lib/courses-server";
 export default async function NewAssignmentPage() {
   await requireFullTeacher();
   const supabase = await createClient();
-  const { classIds } = await getCourseScope();
+  const { classIds, course } = await getCourseScope();
+  // Courses without the Unity tools (CS Principles) default to Python.
+  const pythonFirst = !course?.tools.includes("unity_lab");
+  const runModes = assignmentRunModeOptions(pythonFirst);
   const { data: classes } = await supabase
     .from("classes")
     .select("id, name, period_number")
@@ -312,7 +318,7 @@ export default async function NewAssignmentPage() {
 
           <div>
             <Label htmlFor="code_run_mode">
-              Code run button{" "}
+              Language &amp; run button{" "}
               <span className="text-wood-500 font-normal">
                 (code-type assignments)
               </span>
@@ -320,22 +326,19 @@ export default async function NewAssignmentPage() {
             <Select
               id="code_run_mode"
               name="code_run_mode"
-              defaultValue="csharp"
+              defaultValue={runModes[0]}
             >
-              {(
-                Object.keys(ASSIGNMENT_RUN_MODE_LABELS) as Array<
-                  keyof typeof ASSIGNMENT_RUN_MODE_LABELS
-                >
-              ).map((key) => (
+              {runModes.map((key) => (
                 <option key={key} value={key}>
                   {ASSIGNMENT_RUN_MODE_LABELS[key]}
                 </option>
               ))}
             </Select>
             <FieldHint>
-              <strong>Run as C#</strong> compiles and runs the student&apos;s
-              code. For Unity practice, point students to{" "}
-              <strong>Unity Lab</strong>.
+              Sets the editor&apos;s language and whether students get a Run
+              button. Python runs right in the browser, including{" "}
+              <code>turtle</code> and <code>pygame</code>. For Unity practice,
+              point students to <strong>Unity Lab</strong>.
             </FieldHint>
           </div>
 

@@ -24,6 +24,8 @@ interface CommitDiffProps {
   beforeLabel: string;
   afterLabel: string;
   height?: string;
+  /** Monaco language id for highlighting. Defaults to "csharp". */
+  language?: string;
 }
 
 /**
@@ -36,6 +38,7 @@ export function CommitDiff({
   after,
   beforeLabel,
   afterLabel,
+  language = "csharp",
   height = "360px",
 }: CommitDiffProps) {
   const identical = before === after;
@@ -57,7 +60,7 @@ export function CommitDiff({
         <div style={{ height }}>
           <DiffEditor
             height="100%"
-            language="csharp"
+            language={language}
             original={before}
             modified={after}
             theme="stardrop-cozy"

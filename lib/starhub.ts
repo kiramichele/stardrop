@@ -174,6 +174,8 @@ export type PortfolioEntry =
       title: string; // assignment title
       assignmentId: string;
       assignmentType: string;
+      /** Code submissions: "python" or "csharp", from the assignment. */
+      codeLanguage: "python" | "csharp";
       content: string | null;
       structuredData: unknown;
       uploadedFiles: SubmissionMedia[];
@@ -264,6 +266,7 @@ export function starHubDisplayName(i: StarHubIdentity): string {
  * split as the playground (plain console vs Unity).
  */
 export const GIST_LANGUAGES: { key: string; label: string }[] = [
+  { key: "python", label: "Python" },
   { key: "csharp", label: "C#" },
   { key: "csharp_unity", label: "C# (Unity)" },
 ];

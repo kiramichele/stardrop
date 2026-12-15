@@ -27,7 +27,7 @@ const SELECTS = {
   gradingQueue:
     "id, user_id, assignment_id, submitted_at, status, revision_requested_at, users(first_name, last_name, extended_time), assignments!inner(id, title, type, due_date, due_date_1_5x, due_date_2x, class_id, classes(id, name, period_number))",
   submissionForGrading:
-    "*, users(first_name, last_name, username, extended_time), assignments(title, type, instructions, points, due_date, due_date_1_5x, due_date_2x, class_id, interactive_html_url, minimum_word_count, rubric_id), grades(score, feedback, graded_at, rubric_scores)",
+    "*, users(first_name, last_name, username, extended_time), assignments(title, type, instructions, points, due_date, due_date_1_5x, due_date_2x, class_id, interactive_html_url, minimum_word_count, rubric_id, code_run_mode), grades(score, feedback, graded_at, rubric_scores)",
   studentAssignmentsList:
     "id, class_id, lesson_id, is_unit_quiz, is_practice, title, type, due_date, due_date_1_5x, due_date_2x, points, published, interactive_html_url, classes(name, period_number)",
   studentSubmissionsOverlay:

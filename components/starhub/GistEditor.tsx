@@ -43,6 +43,7 @@ const Editor = dynamic(
 const MONACO_LANG: Record<string, string> = {
   csharp: "csharp",
   csharp_unity: "csharp",
+  python: "python",
 };
 
 export type GistEditorMode =

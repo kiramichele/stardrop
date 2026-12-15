@@ -14,6 +14,10 @@ import {
 } from "@/app/teacher/assignments/actions";
 import { rubricMaxPoints, type Rubric } from "@/lib/rubrics";
 import type { CollabConfig } from "@/lib/groups";
+import {
+  ASSIGNMENT_RUN_MODE_LABELS,
+  assignmentRunModeOptions,
+} from "@/lib/playground";
 
 type UnitOption = {
   id: string;
@@ -343,7 +347,7 @@ export function AssignmentSettingsForm({
       </div>
       <div>
         <Label htmlFor="code_run_mode">
-          Code run button{" "}
+          Language &amp; run button{" "}
           <span className="text-wood-500 font-normal">
             (Code assignments only)
           </span>
@@ -353,13 +357,19 @@ export function AssignmentSettingsForm({
           name="code_run_mode"
           defaultValue={initialCodeRunMode}
         >
-          <option value="csharp">Run as C#</option>
-          <option value="none">No run button (submission-only)</option>
+          {assignmentRunModeOptions(initialCodeRunMode.startsWith("python")).map(
+            (key) => (
+              <option key={key} value={key}>
+                {ASSIGNMENT_RUN_MODE_LABELS[key]}
+              </option>
+            )
+          )}
         </Select>
         <FieldHint>
-          <strong>Run as C#</strong> compiles and runs the student&apos;s
-          code. For Unity practice, point students to{" "}
-          <strong>Unity Lab</strong>.
+          Sets the editor&apos;s language and whether students get a Run
+          button. Python runs right in the browser, including{" "}
+          <code>turtle</code> and <code>pygame</code>. For Unity practice,
+          point students to <strong>Unity Lab</strong>.
         </FieldHint>
       </div>
 

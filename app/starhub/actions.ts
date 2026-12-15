@@ -465,7 +465,12 @@ export async function createGistFromSubmission(args: {
 
   const runMode = (assignment as { code_run_mode?: string | null })
     .code_run_mode;
-  const language = runMode === "csharp" ? "csharp" : "csharp_unity";
+  const language =
+    runMode === "python" || runMode === "python_none"
+      ? "python"
+      : runMode === "csharp" || runMode === "none"
+        ? "csharp"
+        : "csharp_unity";
 
   return createGist({
     title: args.title?.trim() || assignment.title,

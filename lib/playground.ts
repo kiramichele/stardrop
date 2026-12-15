@@ -27,23 +27,49 @@ export function resolveRunAs(mode: CodeRunMode): RunAs | null {
 }
 
 /**
- * Assignments only offer plain C# now — Unity practice moved to Unity
- * Lab (the Playground keeps its own Unity simulation). Any stored
- * 'unity' / legacy 'both' value is treated as C#.
+ * What a code assignment runs as. C# runs on the Piston server; Python
+ * runs in the student's browser (Pyodide). "none" / "python_none" are
+ * submission-only, and only pick the editor's language. Any stored
+ * 'unity' / legacy 'both' value is treated as C# (Unity practice lives
+ * in Unity Lab).
  */
-export type AssignmentRunMode = "none" | "csharp";
+export type AssignmentRunMode = "csharp" | "none" | "python" | "python_none";
 
 export function resolveAssignmentRunMode(
   stored: string | null | undefined
 ): AssignmentRunMode {
-  return stored === "none" ? "none" : "csharp";
+  if (stored === "none" || stored === "python" || stored === "python_none") {
+    return stored;
+  }
+  return "csharp";
+}
+
+export function assignmentLanguage(
+  mode: AssignmentRunMode
+): "python" | "csharp" {
+  return mode === "python" || mode === "python_none" ? "python" : "csharp";
+}
+
+export function assignmentHasRunButton(mode: AssignmentRunMode): boolean {
+  return mode === "csharp" || mode === "python";
 }
 
 /** Labels for the assignment-form select. */
 export const ASSIGNMENT_RUN_MODE_LABELS: Record<AssignmentRunMode, string> = {
-  csharp: "Run as C#",
-  none: "No run button (submission-only)",
+  python: "Python, with a Run button",
+  python_none: "Python, submission only (no Run button)",
+  csharp: "C#, with a Run button",
+  none: "C#, submission only (no Run button)",
 };
+
+/** Options for the form, in the order that suits the course. */
+export function assignmentRunModeOptions(
+  pythonFirst: boolean
+): AssignmentRunMode[] {
+  return pythonFirst
+    ? ["python", "python_none", "csharp", "none"]
+    : ["csharp", "none", "python", "python_none"];
+}
 
 /** A row from playground_programs. */
 export type PlaygroundProgram = {
@@ -66,9 +92,67 @@ export type PlaygroundProgram = {
  * flavour the student chose.
  */
 export const PLAYGROUND_LANGUAGES: { key: string; label: string }[] = [
+  { key: "python", label: "Python" },
   { key: "csharp", label: "C#" },
   { key: "csharp_unity", label: "C# (Unity)" },
 ];
+
+export function isPythonLanguage(language: string): boolean {
+  return language === "python";
+}
+
+/** Python starters for the Playground's New menu. */
+export const PYTHON_STARTER = `# Your Python program
+name = input("What's your name? ")
+print("Hello, " + name + "!")
+`;
+
+export const PYTHON_TURTLE_STARTER = `import turtle
+
+t = turtle.Turtle()
+t.shape("turtle")
+t.color("teal", "lightblue")
+
+t.begin_fill()
+for i in range(5):
+    t.forward(120)
+    t.right(144)
+t.end_fill()
+
+turtle.done()
+`;
+
+export const PYGAME_STARTER = `import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((480, 360))
+pygame.display.set_caption("My game")
+clock = pygame.time.Clock()
+
+x, y = 240, 180
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    keys = pygame.key.get_pressed()
+    if keys[pygame.K_LEFT]:
+        x -= 4
+    if keys[pygame.K_RIGHT]:
+        x += 4
+    if keys[pygame.K_UP]:
+        y -= 4
+    if keys[pygame.K_DOWN]:
+        y += 4
+
+    screen.fill((30, 30, 60))
+    pygame.draw.circle(screen, (255, 200, 80), (x, y), 20)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+`;
 
 // =============================================================
 // Starter templates

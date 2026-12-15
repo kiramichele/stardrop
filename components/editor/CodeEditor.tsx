@@ -48,6 +48,8 @@ export type CodeEditorProps = {
   languageLabel?: string;
   /** File name in the status bar. Defaults to "script.cs". */
   fileName?: string;
+  /** Monaco language id. Defaults to "csharp". */
+  language?: string;
 };
 
 export function CodeEditor({
@@ -61,6 +63,7 @@ export function CodeEditor({
   height = "500px",
   languageLabel = "C# · Unity",
   fileName = "script.cs",
+  language = "csharp",
 }: CodeEditorProps) {
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -139,7 +142,7 @@ export function CodeEditor({
       >
         <Editor
           height="100%"
-          defaultLanguage="csharp"
+          language={language}
           value={value}
           onChange={handleChange}
           onMount={handleMount}

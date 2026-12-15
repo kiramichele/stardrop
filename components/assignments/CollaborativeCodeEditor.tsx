@@ -10,8 +10,9 @@ import { Send, Check, Lock, AlertCircle, Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CodeRunner } from "@/components/playground/CodeRunner";
+import { PythonRunner } from "@/components/python/PythonRunner";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
-import type { AssignmentRunMode } from "@/lib/playground";
+import { assignmentLanguage, type AssignmentRunMode } from "@/lib/playground";
 import { setupMonaco } from "@/lib/monaco/setup";
 import { createClient } from "@/lib/supabase/client";
 import { SupabaseYjsProvider } from "@/lib/collab/supabase-provider";
@@ -79,6 +80,7 @@ export function CollaborativeCodeEditor({
   graded,
   codeRunMode,
 }: CollaborativeCodeEditorProps) {
+  const isPython = assignmentLanguage(codeRunMode) === "python";
   const docRef = useRef<Y.Doc | null>(null);
   const ytextRef = useRef<Y.Text | null>(null);
   const awarenessRef = useRef<Awareness | null>(null);
@@ -259,15 +261,17 @@ export function CollaborativeCodeEditor({
       </div>
 
       <div className="flex justify-end">
-        <CheatSheetButton />
+        <CheatSheetButton language={isPython ? "python" : "csharp"} />
       </div>
 
       <div className="rounded-cozy-lg overflow-hidden border border-wood-200 shadow-cozy bg-cream-50">
         <div className="flex items-center justify-between px-4 py-2 bg-cream-100 border-b border-wood-100 text-xs">
           <div className="flex items-center gap-2 text-wood-600">
-            <span className="font-mono">script.cs</span>
+            <span className="font-mono">
+              {isPython ? "main.py" : "script.cs"}
+            </span>
             <span className="text-wood-400">·</span>
-            <span>C# · shared</span>
+            <span>{isPython ? "Python" : "C#"} · shared</span>
           </div>
           <div className="text-wood-500">
             {!ready ? (
@@ -290,7 +294,7 @@ export function CollaborativeCodeEditor({
         <div style={{ height: "60vh" }}>
           <Editor
             height="100%"
-            defaultLanguage="csharp"
+            defaultLanguage={assignmentLanguage(codeRunMode)}
             onMount={handleMount}
             options={{
               minimap: { enabled: false },
@@ -316,6 +320,14 @@ export function CollaborativeCodeEditor({
           <CodeRunner
             getCode={() => ytextRef.current?.toString() ?? ""}
             runAs="csharp"
+          />
+        </Card>
+      )}
+      {codeRunMode === "python" && (
+        <Card>
+          <h3 className="font-display text-lg text-wood-900 mb-3">Try it out</h3>
+          <PythonRunner
+            getCode={() => ytextRef.current?.toString() ?? ""}
           />
         </Card>
       )}

@@ -36,6 +36,8 @@ interface CommitBarProps {
   /** Replace the editor contents (Restore). */
   onRestore: (code: string) => void;
   onStatusChange?: (status: CommitStatus) => void;
+  /** Monaco language id for the history diffs. */
+  language?: string;
 }
 
 /**
@@ -49,6 +51,7 @@ export function CommitBar({
   code,
   onRestore,
   onStatusChange,
+  language,
 }: CommitBarProps) {
   const [commits, setCommits] = useState<CommitSummary[]>([]);
   const [headCode, setHeadCode] = useState<string | null>(null);
@@ -177,6 +180,7 @@ export function CommitBar({
           currentCode={code}
           onClose={() => setHistoryOpen(false)}
           onRestore={setConfirmRestore}
+          language={language}
         />
       )}
 
@@ -362,11 +366,13 @@ function HistoryDrawer({
   currentCode,
   onClose,
   onRestore,
+  language,
 }: {
   commits: CommitSummary[];
   currentCode: string;
   onClose: () => void;
   onRestore: (c: CommitSummary) => void;
+  language?: string;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -411,6 +417,7 @@ function HistoryDrawer({
             commits={commits}
             fetchVersions={getCommitVersions}
             compareTo={{ code: currentCode, label: "Current code" }}
+            language={language}
             emptyText={
               <p className="py-5">
                 No commits yet. Click <strong>Commit</strong> to save a named

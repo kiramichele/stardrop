@@ -27,9 +27,14 @@ import {
   PLAYGROUND_LANGUAGES,
   CSHARP_CONSOLE_STARTER,
   CSHARP_UNITY_STARTER,
+  PYTHON_STARTER,
+  PYTHON_TURTLE_STARTER,
+  PYGAME_STARTER,
+  isPythonLanguage,
   type PlaygroundProgram,
 } from "@/lib/playground";
 import { CodeRunner } from "./CodeRunner";
+import { PythonRunner } from "@/components/python/PythonRunner";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
 
 const Editor = dynamic(
@@ -50,43 +55,56 @@ const Editor = dynamic(
 const MONACO_LANG: Record<string, string> = {
   csharp: "csharp",
   csharp_unity: "csharp",
+  python: "python",
 };
 
-// Default new-program template: plain console C#. The "New" button below
-// still offers Console / Unity / Blank explicitly.
-const DEFAULT_STARTER = CSHARP_CONSOLE_STARTER;
-
-type NewTemplate = "unity" | "console" | "blank";
-
-function templateCode(kind: NewTemplate): string {
-  switch (kind) {
-    case "console":
-      return CSHARP_CONSOLE_STARTER;
-    case "unity":
-      return CSHARP_UNITY_STARTER;
-    case "blank":
-    default:
-      return "";
-  }
+/** Starter code when switching the language pill on an untouched editor. */
+function starterFor(language: string): string {
+  if (language === "python") return PYTHON_STARTER;
+  if (language === "csharp_unity") return CSHARP_UNITY_STARTER;
+  return CSHARP_CONSOLE_STARTER;
 }
 
-function templateLanguage(kind: NewTemplate): string {
-  return kind === "unity" ? "csharp_unity" : "csharp";
-}
+type NewTemplate = {
+  key: string;
+  label: string;
+  hint: string;
+  language: string;
+  code: string;
+};
+
+const PYTHON_TEMPLATES: NewTemplate[] = [
+  { key: "python", label: "Python", hint: "print() and input()", language: "python", code: PYTHON_STARTER },
+  { key: "turtle", label: "Python turtle", hint: "Draw with a turtle", language: "python", code: PYTHON_TURTLE_STARTER },
+  { key: "pygame", label: "pygame", hint: "A game window with a moving dot", language: "python", code: PYGAME_STARTER },
+];
+
+const CSHARP_TEMPLATES: NewTemplate[] = [
+  { key: "unity", label: "Unity script", hint: "MonoBehaviour with Start + Update", language: "csharp_unity", code: CSHARP_UNITY_STARTER },
+  { key: "console", label: "Plain C# console", hint: "class Program with Main()", language: "csharp", code: CSHARP_CONSOLE_STARTER },
+];
 
 export function PlaygroundClient({
   savedPrograms,
   initialProgram,
   currentUserId,
   unitySimulationEnabled = true,
+  allowCSharp = true,
+  defaultLanguage = "csharp",
 }: {
   savedPrograms: PlaygroundProgram[];
   initialProgram: PlaygroundProgram | null;
   currentUserId: string;
   unitySimulationEnabled?: boolean;
+  /** False in courses without the C#/Unity tools (CS Principles). */
+  allowCSharp?: boolean;
+  /** Language for a fresh editor. */
+  defaultLanguage?: string;
 }) {
   const router = useRouter();
-  const codeRef = useRef<string>(initialProgram?.code ?? DEFAULT_STARTER);
+  const codeRef = useRef<string>(
+    initialProgram?.code ?? starterFor(defaultLanguage)
+  );
   // The live Monaco editor instance. We bypass React when swapping
   // contents (defaultValue is only read on mount, and switching to a
   // controlled `value` makes typing noticeably laggy).
@@ -94,8 +112,24 @@ export function PlaygroundClient({
 
   const [title, setTitle] = useState(initialProgram?.title ?? "");
   const [language, setLanguage] = useState(
-    initialProgram?.language ?? "csharp"
+    initialProgram?.language ?? defaultLanguage
   );
+  // A saved C# program opened in a Python-only course still shows its
+  // own language in the picker.
+  const languageOptions = PLAYGROUND_LANGUAGES.filter(
+    (l) => allowCSharp || isPythonLanguage(l.key) || l.key === language
+  );
+  const templates = [
+    ...PYTHON_TEMPLATES,
+    ...(allowCSharp ? CSHARP_TEMPLATES : []),
+    {
+      key: "blank",
+      label: "Blank",
+      hint: "Empty editor",
+      language: isPythonLanguage(language) ? "python" : language,
+      code: "",
+    },
+  ];
 
   /** Replace the editor's buffer AND our cached ref in one go. */
   function replaceEditorContents(next: string) {
@@ -126,9 +160,9 @@ export function PlaygroundClient({
 
   function newFrom(template: NewTemplate) {
     if (!confirm("Start a new program? Unsaved changes will be lost.")) return;
-    replaceEditorContents(templateCode(template));
+    replaceEditorContents(template.code);
     setTitle("");
-    setLanguage(templateLanguage(template));
+    setLanguage(template.language);
     setLoadedProgram(null);
     setError(null);
     setShareCopied(false);
@@ -150,6 +184,9 @@ export function PlaygroundClient({
     const knownStarters = [
       CSHARP_CONSOLE_STARTER.trim(),
       CSHARP_UNITY_STARTER.trim(),
+      PYTHON_STARTER.trim(),
+      PYTHON_TURTLE_STARTER.trim(),
+      PYGAME_STARTER.trim(),
     ];
     const savedSnapshot = loadedProgram?.code.trim();
     const isUntouched =
@@ -157,10 +194,7 @@ export function PlaygroundClient({
       knownStarters.includes(current) ||
       (savedSnapshot !== undefined && current === savedSnapshot);
 
-    const starterForNext =
-      nextLang === "csharp_unity"
-        ? CSHARP_UNITY_STARTER
-        : CSHARP_CONSOLE_STARTER;
+    const starterForNext = starterFor(nextLang);
 
     if (isUntouched && !loadedProgram) {
       // Brand-new editor on a starter — silently swap to the other one.
@@ -170,7 +204,8 @@ export function PlaygroundClient({
     }
 
     // Saved program OR custom code — confirm before replacing.
-    const flavour = nextLang === "csharp_unity" ? "C# (Unity)" : "C#";
+    const flavour =
+      PLAYGROUND_LANGUAGES.find((l) => l.key === nextLang)?.label ?? nextLang;
     const wantsReset = confirm(
       `Replace the editor with the ${flavour} starter code? Your current code will be lost.`
     );
@@ -334,13 +369,15 @@ export function PlaygroundClient({
             aria-label="Language"
             className="w-auto"
           >
-            {PLAYGROUND_LANGUAGES.map((l) => (
+            {languageOptions.map((l) => (
               <option key={l.key} value={l.key}>
                 {l.label}
               </option>
             ))}
           </Select>
-          <CheatSheetButton />
+          <CheatSheetButton
+            language={isPythonLanguage(language) ? "python" : "csharp"}
+          />
         </div>
 
         <div className="rounded-cozy border border-wood-200 overflow-hidden">
@@ -431,42 +468,21 @@ export function PlaygroundClient({
                 className="absolute left-0 top-full z-20 mt-1 w-56 rounded-cozy border border-wood-200 bg-cream-50 p-1 shadow-cozy-lg"
                 role="menu"
               >
-                <button
-                  type="button"
-                  onClick={() => newFrom("unity")}
-                  className="block w-full rounded-[0.4rem] px-3 py-2 text-left text-sm hover:bg-cream-100"
-                >
-                  <span className="block font-medium text-wood-900">
-                    Unity script
-                  </span>
-                  <span className="block text-xs text-wood-500">
-                    MonoBehaviour with Start + Update
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => newFrom("console")}
-                  className="block w-full rounded-[0.4rem] px-3 py-2 text-left text-sm hover:bg-cream-100"
-                >
-                  <span className="block font-medium text-wood-900">
-                    Plain C# console
-                  </span>
-                  <span className="block text-xs text-wood-500">
-                    class Program with Main()
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => newFrom("blank")}
-                  className="block w-full rounded-[0.4rem] px-3 py-2 text-left text-sm hover:bg-cream-100"
-                >
-                  <span className="block font-medium text-wood-900">
-                    Blank
-                  </span>
-                  <span className="block text-xs text-wood-500">
-                    Empty editor
-                  </span>
-                </button>
+                {templates.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => newFrom(t)}
+                    className="block w-full rounded-[0.4rem] px-3 py-2 text-left text-sm hover:bg-cream-100"
+                  >
+                    <span className="block font-medium text-wood-900">
+                      {t.label}
+                    </span>
+                    <span className="block text-xs text-wood-500">
+                      {t.hint}
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -501,14 +517,18 @@ export function PlaygroundClient({
         )}
       </Card>
 
-      {/* Run button + output — action follows the selected C# flavour. */}
+      {/* Run button + output — action follows the selected language. */}
       <Card>
         <h3 className="font-display text-lg text-wood-900 mb-3">Run it</h3>
-        <CodeRunner
-          getCode={() => codeRef.current}
-          runAs={language === "csharp_unity" ? "unity" : "csharp"}
-          unitySimulationEnabled={unitySimulationEnabled}
-        />
+        {isPythonLanguage(language) ? (
+          <PythonRunner getCode={() => codeRef.current} />
+        ) : (
+          <CodeRunner
+            getCode={() => codeRef.current}
+            runAs={language === "csharp_unity" ? "unity" : "csharp"}
+            unitySimulationEnabled={unitySimulationEnabled}
+          />
+        )}
       </Card>
     </div>
   );

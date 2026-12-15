@@ -8,6 +8,14 @@ import {
   type CheatSection,
 } from "@/lib/cheatsheet-content";
 import { UNITY_TYPES, type UnityType } from "@/lib/monaco/unity-api";
+import {
+  PYTHON_SECTIONS,
+  TURTLE_SECTION,
+  PYGAME_SECTION,
+  PYTHON_TIPS_SECTION,
+} from "@/lib/python-cheatsheet-content";
+
+export type CheatSheetLanguage = "csharp" | "python";
 
 /** Turn one UNITY_TYPES entry into cheat-sheet entries — static members
  * first (ClassName.Member), then instance members (instance.member). Kept
@@ -38,7 +46,9 @@ const UNITY_TYPE_SECTIONS = UNITY_TYPES.filter(
   (t) => t.name !== "MonoBehaviour" && t.name !== "KeyCode"
 ).map(unityTypeToSection);
 
-const TOC_GROUPS: { label: string; sections: CheatSection[] }[] = [
+type TocGroup = { label: string; sections: CheatSection[] };
+
+const CSHARP_GROUPS: TocGroup[] = [
   { label: "C# basics", sections: CSHARP_SECTIONS },
   {
     label: "Unity",
@@ -47,12 +57,23 @@ const TOC_GROUPS: { label: string; sections: CheatSection[] }[] = [
   { label: "Tips", sections: [TIPS_SECTION] },
 ];
 
-export function CheatSheetContent() {
+const PYTHON_GROUPS: TocGroup[] = [
+  { label: "Python basics", sections: PYTHON_SECTIONS },
+  { label: "Graphics & games", sections: [TURTLE_SECTION, PYGAME_SECTION] },
+  { label: "Tips", sections: [PYTHON_TIPS_SECTION] },
+];
+
+export function CheatSheetContent({
+  language = "csharp",
+}: {
+  language?: CheatSheetLanguage;
+}) {
+  const groups = language === "python" ? PYTHON_GROUPS : CSHARP_GROUPS;
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[14rem_1fr] gap-8">
       <nav className="hidden lg:block">
         <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-2 space-y-5">
-          {TOC_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.label}>
               <p className="label-eyebrow text-wood-500 mb-1.5">
                 {group.label}
@@ -75,7 +96,7 @@ export function CheatSheetContent() {
       </nav>
 
       <div className="space-y-10 min-w-0">
-        {TOC_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.label} className="space-y-8">
             <h2 className="font-display text-2xl text-wood-900 border-b border-wood-200 pb-2">
               {group.label}

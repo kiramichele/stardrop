@@ -213,7 +213,7 @@ async function renderBody(entry: PortfolioEntry, codeTheme?: string) {
         {entry.content && entry.content.trim().length > 0 ? (
           <CodeBlock
             code={entry.content}
-            language="csharp"
+            language={entry.codeLanguage}
             maxLines={24}
             theme={codeTheme}
           />

@@ -125,8 +125,8 @@ export async function createAssignment(formData: FormData) {
   const autoPublishToStarhub =
     formData.get("auto_publish_to_starhub") === "on";
   const requireCommit = formData.get("require_commit") === "on";
-  // Assignments offer only "csharp" or "none" (Unity practice lives in
-  // Unity Lab); anything else is stored as plain C#.
+  // C# or Python, with or without a Run button (Unity practice lives in
+  // Unity Lab); anything unrecognized is stored as plain C#.
   const codeRunMode = resolveAssignmentRunMode(
     formData.get("code_run_mode")?.toString()
   );
@@ -263,8 +263,8 @@ export async function updateAssignment(
   const autoPublishToStarhub =
     formData.get("auto_publish_to_starhub") === "on";
   const requireCommit = formData.get("require_commit") === "on";
-  // Assignments offer only "csharp" or "none" (Unity practice lives in
-  // Unity Lab); anything else is stored as plain C#.
+  // C# or Python, with or without a Run button (Unity practice lives in
+  // Unity Lab); anything unrecognized is stored as plain C#.
   const codeRunMode = resolveAssignmentRunMode(
     formData.get("code_run_mode")?.toString()
   );

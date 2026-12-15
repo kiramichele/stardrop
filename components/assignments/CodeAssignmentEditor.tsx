@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CodeEditor } from "@/components/editor/CodeEditor";
 import { CodeRunner } from "@/components/playground/CodeRunner";
+import { PythonRunner } from "@/components/python/PythonRunner";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
 import {
   CommitBar,
@@ -13,6 +14,7 @@ import {
 } from "@/components/assignments/CommitHistory";
 import {
   CSHARP_CONSOLE_STARTER,
+  assignmentLanguage,
   type AssignmentRunMode,
 } from "@/lib/playground";
 import {
@@ -28,7 +30,7 @@ interface CodeAssignmentEditorProps {
   initialStatus: "draft" | "submitted" | "graded";
   initialSubmissionId: string | null;
   starterCode?: string;
-  /** Whether the assignment shows a "Run as C#" button. */
+  /** Editor language + which Run button (if any) shows. */
   codeRunMode?: AssignmentRunMode;
   /** Block Submit until the student has made at least one commit. */
   requireCommit?: boolean;
@@ -45,9 +47,12 @@ export function CodeAssignmentEditor({
   codeRunMode = "csharp",
   requireCommit = false,
 }: CodeAssignmentEditorProps) {
+  const isPython = assignmentLanguage(codeRunMode) === "python";
   // Starter for a brand-new submission: explicit prop wins, otherwise the
-  // console boilerplate (Unity practice lives in Unity Lab).
-  const resolvedStarter = starterCode ?? CSHARP_CONSOLE_STARTER;
+  // console boilerplate for C# (Unity practice lives in Unity Lab) and an
+  // empty file for Python.
+  const resolvedStarter =
+    starterCode ?? (isPython ? "" : CSHARP_CONSOLE_STARTER);
   const [code, setCode] = useState(initialContent || resolvedStarter);
   const [status, setStatus] = useState(initialStatus);
   const [submissionId, setSubmissionId] = useState<string | null>(
@@ -172,7 +177,7 @@ export function CodeAssignmentEditor({
       )}
 
       <div className="flex justify-end">
-        <CheatSheetButton />
+        <CheatSheetButton language={isPython ? "python" : "csharp"} />
       </div>
 
       <CommitBar
@@ -181,6 +186,7 @@ export function CodeAssignmentEditor({
         code={code}
         onRestore={setCode}
         onStatusChange={setCommitStatus}
+        language={isPython ? "python" : "csharp"}
       />
 
       <CodeEditor
@@ -189,7 +195,9 @@ export function CodeAssignmentEditor({
         onPaste={(e) => handlePaste(e.content, e.length)}
         readOnly={isLocked}
         height="60vh"
-        languageLabel="C#"
+        languageLabel={isPython ? "Python" : "C#"}
+        fileName={isPython ? "main.py" : "script.cs"}
+        language={isPython ? "python" : "csharp"}
       />
 
       {codeRunMode === "csharp" && (
@@ -198,6 +206,14 @@ export function CodeAssignmentEditor({
             Try it out
           </h3>
           <CodeRunner getCode={() => code} runAs="csharp" />
+        </Card>
+      )}
+      {codeRunMode === "python" && (
+        <Card>
+          <h3 className="font-display text-lg text-wood-900 mb-3">
+            Try it out
+          </h3>
+          <PythonRunner getCode={() => code} />
         </Card>
       )}
 

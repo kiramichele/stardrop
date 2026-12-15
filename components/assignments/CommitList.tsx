@@ -18,6 +18,8 @@ interface CommitListProps {
   renderActions?: (commit: CommitSummary) => ReactNode;
   emptyText: ReactNode;
   diffHeight?: string;
+  /** Monaco language id for the diffs. */
+  language?: string;
   /** Render only the newest N rows (diff labels still see the full list). */
   limit?: number;
 }
@@ -36,6 +38,7 @@ export function CommitList({
   renderActions,
   emptyText,
   diffHeight,
+  language,
   limit,
 }: CommitListProps) {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -154,6 +157,7 @@ export function CommitList({
                     beforeLabel={`This commit: ${c.message}`}
                     afterLabel={compareTo.label}
                     height={diffHeight}
+                    language={language}
                   />
                 ) : (
                   <CommitDiff
@@ -164,6 +168,7 @@ export function CommitList({
                     }
                     afterLabel={`This commit: ${c.message}`}
                     height={diffHeight}
+                    language={language}
                   />
                 )}
               </div>

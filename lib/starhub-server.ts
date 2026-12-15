@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { assignmentLanguage, resolveAssignmentRunMode } from "@/lib/playground";
 import { parseSubmissionMedia, type SubmissionMedia } from "@/lib/assignments";
 import {
   PORTFOLIO_LINK_TYPES,
@@ -96,8 +97,8 @@ type SubmissionPortfolioRow = {
   submitted_at: string | null;
   created_at: string | null;
   assignments:
-    | { title: string; type: string; points: number }
-    | { title: string; type: string; points: number }[]
+    | { title: string; type: string; points: number; code_run_mode?: string | null }
+    | { title: string; type: string; points: number; code_run_mode?: string | null }[]
     | null;
   grades:
     | { score: number | null }
@@ -287,7 +288,7 @@ export async function getPortfolioEntries(
     await Promise.all([
     shim<SubmissionPortfolioRow>(admin, "submissions")
       .select(
-        "id, user_id, assignment_id, content, structured_data, uploaded_files, is_public, submitted_at, created_at, assignments(title, type, points), grades(score)"
+        "id, user_id, assignment_id, content, structured_data, uploaded_files, is_public, submitted_at, created_at, assignments(title, type, points, code_run_mode), grades(score)"
       )
       .eq("user_id", targetUserId)
       .eq("is_public", true)
@@ -333,6 +334,9 @@ export async function getPortfolioEntries(
       title: assignment.title,
       assignmentId: s.assignment_id,
       assignmentType: assignment.type,
+      codeLanguage: assignmentLanguage(
+        resolveAssignmentRunMode(assignment.code_run_mode)
+      ),
       content: s.content,
       structuredData: s.structured_data,
       uploadedFiles: parseSubmissionMedia(s.uploaded_files),
