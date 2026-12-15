@@ -329,6 +329,9 @@ export default async function StudentAssignmentPage({
                       (assignment as { require_commit?: boolean })
                         .require_commit
                     )}
+                    blockMode={
+                      (user as { block_coding?: boolean }).block_coding === true
+                    }
                   />
                 ))}
             </>

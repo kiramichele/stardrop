@@ -131,6 +131,9 @@ export default async function StudentOverviewPage({
                   parentEmail2,
                   studentIdNumber: student.student_id,
                   extendedTime: student.extended_time,
+                  blockCoding:
+                    (student as { block_coding?: boolean }).block_coding ===
+                    true,
                 }}
               />
             </div>

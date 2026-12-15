@@ -117,6 +117,7 @@ export async function updateStudentDetails(
   const parentEmail2 = (formData.get("parent_email_2") ?? "").toString().trim();
   const rawId = (formData.get("student_id") ?? "").toString().trim();
   const extendedTime = asExtendedTime(formData.get("extended_time"));
+  const blockCoding = formData.get("block_coding") === "on";
 
   if (!firstName || !lastName) {
     return { ok: false, error: "First and last name are required." };
@@ -146,6 +147,7 @@ export async function updateStudentDetails(
       parent_email_2: parentEmail2 || null,
       student_id: rawId || null,
       extended_time: extendedTime,
+      block_coding: blockCoding,
     })
     .eq("id", studentId);
   if (error) return { ok: false, error: error.message };

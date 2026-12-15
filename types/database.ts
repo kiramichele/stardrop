@@ -1806,6 +1806,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string | null
           email_notifications: boolean
+          block_coding: boolean
           extended_time: string
           first_name: string
           id: string
@@ -1825,6 +1826,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           email_notifications?: boolean
+          block_coding?: boolean
           extended_time?: string
           first_name: string
           id: string
@@ -1844,6 +1846,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           email_notifications?: boolean
+          block_coding?: boolean
           extended_time?: string
           first_name?: string
           id?: string

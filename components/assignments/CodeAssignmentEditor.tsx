@@ -19,6 +19,8 @@ import {
   type AssignmentRunMode,
 } from "@/lib/playground";
 import { packDual, unpackDual } from "@/lib/pseudocode";
+import { packBlocks, stripBlocks, unpackBlocks } from "@/lib/blocks";
+import { BlocklyEditor } from "@/components/blocks/BlocklyEditor";
 import {
   ensureSubmission,
   saveDraft,
@@ -36,6 +38,9 @@ interface CodeAssignmentEditorProps {
   codeRunMode?: AssignmentRunMode;
   /** Block Submit until the student has made at least one commit. */
   requireCommit?: boolean;
+  /** This student builds Python with drag-and-drop blocks (a per-student
+   * scaffold the teacher turns on). Python assignments only. */
+  blockMode?: boolean;
 }
 
 const AUTOSAVE_DEBOUNCE_MS = 1500;
@@ -48,6 +53,7 @@ export function CodeAssignmentEditor({
   starterCode,
   codeRunMode = "csharp",
   requireCommit = false,
+  blockMode = false,
 }: CodeAssignmentEditorProps) {
   const kind = assignmentEditorKind(codeRunMode);
   const isCsharp = kind === "csharp";
@@ -62,7 +68,19 @@ export function CodeAssignmentEditor({
       : kind === "pseudo_python"
         ? packDual({ pseudo: "", python: "" })
         : "");
-  const [code, setCode] = useState(initialContent || resolvedStarter);
+  // Blocks only when there's no typed Python to lose: an answer the
+  // student already typed (before blocks were turned on) stays as text.
+  const useBlocks =
+    blockMode &&
+    kind === "python" &&
+    (initialContent.trim() === "" || unpackBlocks(initialContent).blocks !== null);
+  const [code, setCode] = useState(() => {
+    const start = initialContent || resolvedStarter;
+    // Text editors never show a saved block layout.
+    return useBlocks ? start : stripBlocks(start);
+  });
+  // Bumped when a commit is restored, so the blocks workspace reloads.
+  const [blocksKey, setBlocksKey] = useState(0);
   const [status, setStatus] = useState(initialStatus);
   const [submissionId, setSubmissionId] = useState<string | null>(
     initialSubmissionId
@@ -193,12 +211,21 @@ export function CodeAssignmentEditor({
         submissionId={submissionId}
         ensureSubmission={ensureSub}
         code={code}
-        onRestore={setCode}
+        onRestore={(restored) => {
+          setCode(useBlocks ? restored : stripBlocks(restored));
+          setBlocksKey((k) => k + 1);
+        }}
         onStatusChange={setCommitStatus}
         language={assignmentLanguage(codeRunMode)}
       />
 
-      {kind === "pseudo_python" ? (
+      {useBlocks ? (
+        <BlocklyEditor
+          key={blocksKey}
+          initialState={unpackBlocks(code).blocks}
+          onChange={(python, state) => setCode(packBlocks(python, state))}
+        />
+      ) : kind === "pseudo_python" ? (
         <SideBySideEditors
           code={code}
           onChange={setCode}

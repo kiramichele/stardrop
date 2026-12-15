@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assignmentLanguage, resolveAssignmentRunMode } from "@/lib/playground";
+import { stripBlocks } from "@/lib/blocks";
 import { parseSubmissionMedia, type SubmissionMedia } from "@/lib/assignments";
 import {
   PORTFOLIO_LINK_TYPES,
@@ -183,7 +184,7 @@ export async function getCodeSubmissionsForGist(
       assignmentId: r.assignment_id,
       assignmentTitle: a.title,
       codeRunMode: a.code_run_mode ?? "both",
-      content: r.content,
+      content: stripBlocks(r.content ?? ""),
       submittedAt: r.submitted_at ?? r.updated_at ?? "",
     });
   }
@@ -337,7 +338,7 @@ export async function getPortfolioEntries(
       codeLanguage: assignmentLanguage(
         resolveAssignmentRunMode(assignment.code_run_mode)
       ),
-      content: s.content,
+      content: s.content === null ? null : stripBlocks(s.content),
       structuredData: s.structured_data,
       uploadedFiles: parseSubmissionMedia(s.uploaded_files),
       score: grade?.score ?? null,

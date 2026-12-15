@@ -22,6 +22,7 @@ interface EditStudentFormProps {
     parentEmail2: string | null;
     studentIdNumber: string | null;
     extendedTime: ExtendedTime;
+    blockCoding: boolean;
   };
 }
 
@@ -153,6 +154,23 @@ export function EditStudentForm({ studentId, initial }: EditStudentFormProps) {
           </Select>
         </div>
       </div>
+
+      <label className="flex items-start gap-2.5 rounded-cozy border border-wood-100 bg-cream-50 px-3 py-2.5 cursor-pointer">
+        <input
+          type="checkbox"
+          name="block_coding"
+          defaultChecked={initial.blockCoding}
+          className="mt-0.5 h-4 w-4 accent-terracotta-600"
+        />
+        <span className="text-sm text-wood-800">
+          Block coding
+          <span className="block text-xs text-wood-500">
+            On Python assignments, this student drags and drops blocks
+            instead of typing. The Python their blocks make shows beside them
+            and is what you grade.
+          </span>
+        </span>
+      </label>
 
       <div className="flex items-center gap-3">
         <Button type="submit" size="sm" variant="secondary" disabled={pending}>

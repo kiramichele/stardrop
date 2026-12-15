@@ -15,6 +15,7 @@ import {
   updatePortfolioCustomization,
 } from "@/lib/starhub-server";
 import { setSubmissionPublicRecord } from "@/lib/devlog-wall-server";
+import { stripBlocks } from "@/lib/blocks";
 import type { SubmissionMedia } from "@/lib/assignments";
 import {
   PORTFOLIO_THEMES,
@@ -479,7 +480,7 @@ export async function createGistFromSubmission(args: {
     title: args.title?.trim() || assignment.title,
     description: args.description,
     language,
-    code: sub.content,
+    code: stripBlocks(sub.content),
     isPublic: args.isPublic,
   });
 }

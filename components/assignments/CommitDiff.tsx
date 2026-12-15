@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import { setupMonaco } from "@/lib/monaco/setup";
+import { stripBlocks } from "@/lib/blocks";
 
 // Lazy-load — Monaco touches `window` at import time.
 const DiffEditor = dynamic(
@@ -41,6 +42,10 @@ export function CommitDiff({
   language = "csharp",
   height = "360px",
 }: CommitDiffProps) {
+  // Block-coded answers carry their saved layout on a comment line;
+  // compare just the Python.
+  before = stripBlocks(before);
+  after = stripBlocks(after);
   const identical = before === after;
   return (
     <div className="rounded-cozy border border-wood-200 overflow-hidden bg-white">

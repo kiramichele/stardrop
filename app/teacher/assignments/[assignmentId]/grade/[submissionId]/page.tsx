@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { assignmentLanguage, resolveAssignmentRunMode } from "@/lib/playground";
 import { isPackedDual, unpackDual } from "@/lib/pseudocode";
+import { stripBlocks } from "@/lib/blocks";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireFullTeacher } from "@/lib/auth";
@@ -234,7 +235,7 @@ export default async function GradeSubmissionPage({
                 </div>
               ) : (
                 <pre className="bg-cream-50 border border-wood-200 rounded-cozy-lg p-4 overflow-x-auto text-sm font-mono text-wood-900 shadow-cozy">
-                  {content}
+                  {stripBlocks(content)}
                 </pre>
               )}
             </div>
