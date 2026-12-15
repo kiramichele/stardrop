@@ -39,6 +39,9 @@ import { CollaborativeCodeEditor } from "@/components/assignments/CollaborativeC
 import { FeedbackThread } from "@/components/feedback/FeedbackThread";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FocusMode } from "@/components/layout/ShellContext";
+import { CanvasLinkPanel } from "@/components/assignments/CanvasLinkPanel";
+import { getWorkSampleForSubmission } from "@/lib/work-samples-server";
+import { GRADING_IN_STARDROP } from "@/lib/features";
 import { Card } from "@/components/ui/Card";
 import { ReadAloudButton } from "@/components/ui/ReadAloudButton";
 import { ReadAloudBar } from "@/components/ui/ReadAloudBar";
@@ -164,6 +167,10 @@ export default async function StudentAssignmentPage({
       })
     : null;
 
+  const workSample = submission?.id
+    ? await getWorkSampleForSubmission(submission.id)
+    : null;
+
   return (
     <>
       <ActivityTracker assignmentId={assignment.id} />
@@ -182,14 +189,14 @@ export default async function StudentAssignmentPage({
         eyebrow={
           <span className="inline-flex items-center gap-2">
             <AssignmentTypeBadge type={assignment.type as AssignmentType} />
-            {assignment.points} pts
+            {GRADING_IN_STARDROP && `${assignment.points} pts`}
           </span>
         }
         title={assignment.title}
         description={dueText ? `Due ${dueText}` : undefined}
       />
 
-      {grade && (
+      {GRADING_IN_STARDROP && grade && (
         <Card className="mb-6 bg-sage-50 border-sage-200">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-full bg-sage-100 flex items-center justify-center flex-shrink-0">
@@ -238,7 +245,7 @@ export default async function StudentAssignmentPage({
         </Card>
       )}
 
-      {isGraded && submission && feedbackEntries.length > 0 && (
+      {GRADING_IN_STARDROP && isGraded && submission && feedbackEntries.length > 0 && (
         <Card className="mb-6">
           <h3 className="font-display text-lg text-wood-900 mb-4">Feedback</h3>
           <FeedbackThread
@@ -587,6 +594,12 @@ export default async function StudentAssignmentPage({
         </div>
 
         <div className="space-y-4">
+          {!GRADING_IN_STARDROP && (
+            <CanvasLinkPanel
+              token={workSample?.token ?? null}
+              turnedInAt={workSample?.turnedInAt ?? null}
+            />
+          )}
           {portfolio && <PortfolioExportButton data={portfolio} />}
 
           {/* Short answer shows its instructions inline above the answer box,

@@ -23,6 +23,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { toolForHref, type CourseToolKey } from "@/lib/courses";
+import { GRADING_IN_STARDROP } from "@/lib/features";
+
+/** Pages that only exist for grading (hidden while grading is in Canvas). */
+const GRADING_HREFS = ["/teacher/grading", "/teacher/gradebook", "/student/grades"];
 
 // Shared navigation config — used by both the desktop Sidebar and the
 // mobile drawer so the two never drift apart.
@@ -93,6 +97,7 @@ export function navForCourse(
   tools: readonly CourseToolKey[]
 ): NavItem[] {
   return items.filter((item) => {
+    if (!GRADING_IN_STARDROP && GRADING_HREFS.includes(item.href)) return false;
     const tool = toolForHref(item.href);
     return tool === null || tools.includes(tool);
   });

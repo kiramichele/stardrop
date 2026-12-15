@@ -45,6 +45,15 @@ export async function middleware(request: NextRequest) {
   // this proxy. Let it through so the embedded activity/slides load without a
   // login. Private files (submissions, devlogs, discussion) are NOT whitelisted.
   const isPublicLessonFile = path.startsWith("/api/files/lessons/");
+  // Turned-in work samples — the links students paste into Canvas so the
+  // teacher and admins can view (and download) the work without logging
+  // in. The unguessable token in the URL is the access.
+  const isPublicWork = path.startsWith("/work/");
+  // Static files those public pages load: the PDF fonts (fetched by the
+  // server while rendering, without cookies) and the Python runtime the
+  // work page's Run button uses.
+  const isPublicStatic =
+    path.startsWith("/fonts/") || path.startsWith("/python/");
   // The interactive demo — fully self-contained sample data, no auth.
   const isDemo = path === "/demo" || path.startsWith("/demo/");
   const isPublic =
@@ -54,6 +63,8 @@ export async function middleware(request: NextRequest) {
     isPublicAssignment ||
     isPublicSlideshow ||
     isPublicLessonFile ||
+    isPublicWork ||
+    isPublicStatic ||
     isDemo;
 
   // Not signed in + accessing protected route -> /login, remembering where

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStudent } from "@/lib/auth";
 import { submissionHasCommit } from "@/lib/commits-server";
+import { snapshotWorkSample } from "@/lib/work-samples-server";
 import { parseSubmissionMedia, type SubmissionMedia } from "@/lib/assignments";
 import type { Database, Json } from "@/types/database";
 
@@ -179,9 +180,13 @@ export async function submitAssignment(
 
   if (error) return { ok: false, error: error.message };
 
+  // Grading happens in Canvas: save what was turned in and hand back the
+  // link the student pastes there.
+  const token = await snapshotWorkSample(submissionId);
+
   revalidatePath(`/student/assignments/${sub.assignment_id}`);
   revalidatePath("/student/assignments");
-  return { ok: true };
+  return { ok: true, token };
 }
 
 // =============================================================
@@ -330,6 +335,8 @@ export async function finalizeDevlogSubmission(
     .update(update)
     .eq("id", submissionId);
   if (error) return { ok: false, error: error.message };
+
+  await snapshotWorkSample(submissionId);
 
   revalidatePath(`/student/assignments/${sub.assignment_id}`);
   revalidatePath("/student/assignments");

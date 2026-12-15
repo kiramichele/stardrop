@@ -7,6 +7,7 @@ import {
   type PeerReviewRow,
   type PeerStudent,
 } from "@/lib/peer-review";
+import { snapshotWorkSample } from "@/lib/work-samples-server";
 
 // All access here is via the service-role client; the give-to-get gate and
 // double-blind hiding are enforced in code (students never receive a
@@ -400,7 +401,7 @@ export async function submitPeerFeedback(
   if (submissionId) {
     await admin
       .from("submissions")
-      .update({ status: "graded", submitted_at: now, content: "Peer feedback submitted" })
+      .update({ status: "graded", submitted_at: now, content: text })
       .eq("id", submissionId);
   } else {
     const { data: ins } = await admin
@@ -410,12 +411,14 @@ export async function submitPeerFeedback(
         user_id: userId,
         status: "graded",
         submitted_at: now,
-        content: "Peer feedback submitted",
+        content: text,
       })
       .select("id")
       .single();
     submissionId = ins?.id ?? null;
   }
+  // Canvas link: a snapshot of the feedback the student wrote.
+  if (submissionId) await snapshotWorkSample(submissionId);
   if (submissionId) {
     const { data: g } = await admin
       .from("grades")

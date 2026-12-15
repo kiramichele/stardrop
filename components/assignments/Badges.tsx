@@ -14,6 +14,7 @@ import {
   Video,
 } from "lucide-react";
 import type { AssignmentType } from "@/lib/assignments";
+import { GRADING_IN_STARDROP } from "@/lib/features";
 
 const typeMeta: Record<
   AssignmentType,
@@ -99,6 +100,20 @@ export function SubmissionStatusBadge({
   hasGrade,
   isLate,
 }: StatusInput) {
+  // Grading happens in Canvas: anything handed in just reads "Turned in".
+  if (!GRADING_IN_STARDROP && (status === "graded" || status === "submitted")) {
+    return (
+      <span
+        className={[
+          "inline-flex items-center gap-1 text-[0.7rem] font-semibold uppercase tracking-wide-label",
+          isLate ? "text-terracotta-700" : "text-sage-700",
+        ].join(" ")}
+      >
+        <CheckCircle2 className="w-3 h-3" />
+        {isLate ? "Turned in late" : "Turned in"}
+      </span>
+    );
+  }
   if (status === "graded") {
     return (
       <span className="inline-flex items-center gap-1 text-[0.7rem] font-semibold uppercase tracking-wide-label text-sage-700">

@@ -12,6 +12,7 @@
     "@anthropic-ai/sdk": "^0.97.1",
     "@daily-co/daily-js": "^0.92.2",
     "@monaco-editor/react": "^4.7.0",
+    "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.105.4",
     "blockly": "^13.5.1",

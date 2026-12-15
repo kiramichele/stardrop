@@ -9,7 +9,10 @@ import {
   CircleSlash,
   MessageSquarePlus,
   UserRound,
+  ExternalLink,
 } from "lucide-react";
+import { GRADING_IN_STARDROP } from "@/lib/features";
+import { workSamplePath } from "@/lib/work-samples";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
@@ -33,6 +36,8 @@ export type BulkSubmissionRow = {
   isLate: boolean;
   daysLate: number;
   whenLabel: string;
+  /** The student's "Turn in to Canvas" link, once they've turned it in. */
+  workToken?: string | null;
 };
 
 interface BulkGradePanelProps {
@@ -164,7 +169,8 @@ export function BulkGradePanel({
 
   return (
     <div className="space-y-4">
-      {/* Global bulk actions */}
+      {/* Global bulk actions (grading happens in Canvas when off) */}
+      {GRADING_IN_STARDROP && (
       <Card className="bg-cream-100/60">
         <div className="flex items-center justify-between gap-3 mb-3">
           <h3 className="font-display text-base text-wood-800">Bulk actions</h3>
@@ -222,6 +228,7 @@ export function BulkGradePanel({
           </p>
         )}
       </Card>
+      )}
 
       {/* Selection toolbar */}
       {selected.size > 0 && (
@@ -281,6 +288,7 @@ export function BulkGradePanel({
         </Card>
       ) : (
         <Card padded={false} className="overflow-hidden">
+          {GRADING_IN_STARDROP && (
           <div className="flex items-center gap-3 px-4 py-2 border-b border-wood-100 bg-cream-50">
             <input
               type="checkbox"
@@ -293,12 +301,14 @@ export function BulkGradePanel({
               {allSelected ? "Deselect all" : "Select all"}
             </span>
           </div>
+          )}
           <ul className="divide-y divide-wood-100">
             {rows.map((row) => (
               <li
                 key={row.id}
                 className="flex items-center gap-3 px-4 py-2.5"
               >
+                {GRADING_IN_STARDROP && (
                 <input
                   type="checkbox"
                   checked={selected.has(row.id)}
@@ -306,6 +316,7 @@ export function BulkGradePanel({
                   className="w-4 h-4 rounded border-wood-300 text-terracotta-500 focus:ring-terracotta-400 flex-shrink-0"
                   aria-label={`Select ${row.studentName}`}
                 />
+                )}
                 <Link
                   href={`/teacher/assignments/${assignmentId}/grade/${row.id}`}
                   className="group flex items-center gap-3 flex-1 min-w-0 -my-1 py-1 px-2 rounded-cozy hover:bg-cream-200 transition-colors"
@@ -319,7 +330,7 @@ export function BulkGradePanel({
                       {row.isLate && ` · ${row.daysLate}d late`}
                     </p>
                   </div>
-                  {row.hasGrade && (
+                  {GRADING_IN_STARDROP && row.hasGrade && (
                     <p className="font-display text-lg text-sage-700 flex-shrink-0">
                       {row.score}
                       <span className="text-wood-400 text-sm font-normal">
@@ -334,6 +345,18 @@ export function BulkGradePanel({
                   />
                   <ArrowRight className="w-4 h-4 text-wood-400 transition-transform duration-150 group-hover:translate-x-0.5 flex-shrink-0" />
                 </Link>
+                {row.workToken && (
+                  <a
+                    href={workSamplePath(row.workToken)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Open ${row.studentName}'s Canvas link`}
+                    aria-label={`Open ${row.studentName}'s Canvas link`}
+                    className="flex-shrink-0 p-1.5 rounded-cozy text-wood-400 hover:text-terracotta-700 hover:bg-cream-200 transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                )}
                 <Link
                   href={`/teacher/students/${row.studentId}`}
                   title={`View ${row.studentName}'s record`}

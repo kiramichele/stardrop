@@ -18,6 +18,7 @@ import {
   AssignmentTypeBadge,
   SubmissionStatusBadge,
 } from "@/components/assignments/Badges";
+import { GRADING_IN_STARDROP } from "@/lib/features";
 
 export default async function StudentAssignmentsPage() {
   const user = await requireStudent();
@@ -143,7 +144,9 @@ export default async function StudentAssignmentsPage() {
                                     {dueText}
                                     {dueSoon && " · due soon"}
                                   </span>
-                                  <span>· {a.points} pts</span>
+                                  {GRADING_IN_STARDROP && (
+                                    <span>· {a.points} pts</span>
+                                  )}
                                   {isLate && grade && (
                                     <span className="text-terracotta-700">
                                       · submitted {daysLate}d late
@@ -151,7 +154,7 @@ export default async function StudentAssignmentsPage() {
                                   )}
                                 </p>
                               </div>
-                              {!isExcused && grade && (
+                              {GRADING_IN_STARDROP && !isExcused && grade && (
                                 <div className="text-right">
                                   <p className="font-display text-lg text-sage-700">
                                     {grade.score}

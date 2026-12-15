@@ -685,7 +685,7 @@ export function VideoResponseSubmission({
               ) : (
                 <>
                   <Send className="w-4 h-4" strokeWidth={2} />
-                  {submittedMedia ? "Replace submission" : "Submit"}
+                  {submittedMedia ? "Replace and turn in again" : "Turn in"}
                 </>
               )}
             </Button>
@@ -722,7 +722,7 @@ export function VideoResponseSubmission({
           <Check className="w-3.5 h-3.5" />
           {isGraded
             ? "Graded. You can replace it any time to turn in a revision."
-            : "Submitted. You can replace it any time."}
+            : "Turned in. You can replace it any time."}
         </p>
       )}
     </div>

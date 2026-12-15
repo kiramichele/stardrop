@@ -38,6 +38,7 @@ import { getRubricsForTeacher } from "@/lib/rubrics-server";
 import { getUnitsForTeacher } from "@/lib/lessons";
 import { AssignmentSettingsForm } from "@/components/assignments/AssignmentSettingsForm";
 import { CodeFilesPanel } from "@/components/python/CodeFilesPanel";
+import { getWorkSampleTokens } from "@/lib/work-samples-server";
 import { GroupManager } from "@/components/assignments/GroupManager";
 import { VoiceActivityPanel } from "@/components/assignments/VoiceActivityPanel";
 import { isVoiceChatConfigured } from "@/lib/voice-server";
@@ -173,6 +174,7 @@ export default async function AssignmentDetailPage({
   ).length;
   const gradedCount = submissions.filter((s) => s.status === "graded").length;
 
+  const workTokens = await getWorkSampleTokens(submissions.map((s) => s.id));
   const submissionRows: BulkSubmissionRow[] = submissions.map((s) => {
     const student = Array.isArray(s.users) ? s.users[0] : s.users;
     const grade = Array.isArray(s.grades) ? s.grades[0] : s.grades;
@@ -197,6 +199,7 @@ export default async function AssignmentDetailPage({
       isLate,
       daysLate,
       whenLabel,
+      workToken: workTokens.get(s.id) ?? null,
     };
   });
 

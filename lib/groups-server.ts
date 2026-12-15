@@ -1,6 +1,7 @@
 import "server-only";
 import * as Y from "yjs";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { snapshotWorkSample } from "@/lib/work-samples-server";
 import { CSHARP_CONSOLE_STARTER } from "@/lib/playground";
 import type { AssignmentGroup, GroupMember, GroupStatus } from "@/lib/groups";
 
@@ -154,6 +155,7 @@ export async function writeGroupSubmission(
       .eq("user_id", m.user_id)
       .maybeSingle();
 
+    let submissionId: string | null = null;
     if (existing) {
       if (existing.status === "graded" && !opts.allowOverGraded) continue;
       await admin
@@ -165,15 +167,23 @@ export async function writeGroupSubmission(
           revision_requested_at: null,
         })
         .eq("id", existing.id);
+      submissionId = existing.id;
     } else {
-      await admin.from("submissions").insert({
-        assignment_id: m.assignment_id,
-        user_id: m.user_id,
-        content,
-        status: "submitted",
-        submitted_at: now,
-      });
+      const { data: inserted } = await admin
+        .from("submissions")
+        .insert({
+          assignment_id: m.assignment_id,
+          user_id: m.user_id,
+          content,
+          status: "submitted",
+          submitted_at: now,
+        })
+        .select("id")
+        .single();
+      submissionId = inserted?.id ?? null;
     }
+    // Each member gets their own Canvas link to the group's work.
+    if (submissionId) await snapshotWorkSample(submissionId);
     count += 1;
   }
   return { ok: true, count };

@@ -353,7 +353,7 @@ export function CollaborativeCodeEditor({
               <Check className="w-3.5 h-3.5" />
               {status === "graded"
                 ? "Graded — edits keep saving."
-                : "Submitted for the group — edits keep saving."}
+                : "Turned in for the group. Turn in again to update everyone's Canvas link."}
             </span>
           )}
           {!error && leaderSubmitsOnly && !isLeader && (
@@ -371,10 +371,10 @@ export function CollaborativeCodeEditor({
         >
           <Send className="w-4 h-4" strokeWidth={2} />
           {submitting
-            ? "Submitting…"
+            ? "Turning in…"
             : status === "submitted" || status === "graded"
-              ? "Re-submit"
-              : "Submit for group"}
+              ? "Turn in again"
+              : "Turn in for group"}
         </Button>
       </div>
     </div>

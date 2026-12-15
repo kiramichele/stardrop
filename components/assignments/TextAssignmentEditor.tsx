@@ -133,10 +133,10 @@ export function TextAssignmentEditor({
           setStatus("submitted");
           setSaveState("saved");
         } else {
-          setSaveError(result.error ?? "Submit failed");
+          setSaveError(result.error ?? "Turn-in failed");
         }
       } catch (err) {
-        setSaveError(err instanceof Error ? err.message : "Submit failed");
+        setSaveError(err instanceof Error ? err.message : "Turn-in failed");
       }
     });
   }
@@ -230,8 +230,8 @@ export function TextAssignmentEditor({
           {saveState === "idle" && status !== "draft" && (
             <span className="text-wood-500">
               {status === "graded"
-                ? "Graded — changes are saved as a draft. Click Re-submit to turn it in."
-                : "Submitted — changes will save and update your submission."}
+                ? "Changes are saved as a draft. Click Turn in again to update your Canvas link."
+                : "Turned in. Keep editing, then click Turn in again to update your Canvas link."}
             </span>
           )}
           {saveState === "idle" && !meetsMinimum && minimumWordCount && (
@@ -255,10 +255,10 @@ export function TextAssignmentEditor({
         >
           <Send className="w-4 h-4" strokeWidth={2} />
           {isSubmitting
-            ? "Submitting…"
+            ? "Turning in…"
             : status !== "draft"
-              ? "Re-submit"
-              : "Submit"}
+              ? "Turn in again"
+              : "Turn in"}
         </Button>
       </div>
     </div>

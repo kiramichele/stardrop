@@ -296,7 +296,7 @@ export function UnityUploadAssignment({
         setStatus("submitted");
         setError(null);
       } else {
-        setError(result.error ?? "Submit failed");
+        setError(result.error ?? "Turn-in failed");
       }
     });
   }
@@ -439,7 +439,7 @@ export function UnityUploadAssignment({
         {status !== "draft" && !isUploading && !isSubmitting && (
           <span className="flex items-center gap-1.5 text-sm text-sage-700">
             <Check className="w-3.5 h-3.5" />
-            {status === "graded" ? "Graded" : "Submitted"}
+            Turned in
           </span>
         )}
         <Button
@@ -449,10 +449,10 @@ export function UnityUploadAssignment({
         >
           <Send className="w-4 h-4" strokeWidth={2} />
           {isSubmitting
-            ? "Submitting…"
+            ? "Turning in…"
             : status !== "draft"
-              ? "Re-submit"
-              : "Submit"}
+              ? "Turn in again"
+              : "Turn in"}
         </Button>
       </div>
     </div>

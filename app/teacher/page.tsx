@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardTitle, CardDescription } from "@/components/ui/Card";
 import { TodaySlideshow } from "@/components/dashboard/TodaySlideshow";
 import { AnnouncementsManager } from "@/components/dashboard/AnnouncementsManager";
+import { GRADING_IN_STARDROP } from "@/lib/features";
 
 export default async function TeacherDashboard() {
   const user = await requireFullTeacher();
@@ -128,13 +129,17 @@ export default async function TeacherDashboard() {
               ungradedCount > 0 ? "text-honey-700" : "text-sage-700",
             ].join(" ")}
           >
-            To grade
+            {GRADING_IN_STARDROP ? "To grade" : "Turned in"}
           </p>
           <p className="font-display text-3xl text-wood-900 mt-1">
             {ungradedCount}
           </p>
           <p className="text-xs text-wood-500 mt-0.5">
-            {ungradedCount > 0 ? "Submissions waiting" : "All caught up"}
+            {!GRADING_IN_STARDROP
+              ? "Grade them in Canvas"
+              : ungradedCount > 0
+                ? "Submissions waiting"
+                : "All caught up"}
           </p>
         </Card>
       </div>
