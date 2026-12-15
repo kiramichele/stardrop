@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { assignmentLanguage, resolveAssignmentRunMode } from "@/lib/playground";
+import { isPackedDual, unpackDual } from "@/lib/pseudocode";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireFullTeacher } from "@/lib/auth";
@@ -208,6 +209,29 @@ export default async function GradeSubmissionPage({
                     No content submitted yet.
                   </p>
                 </Card>
+              ) : isPackedDual(content) ? (
+                // Pseudocode + Python side by side.
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                  {(
+                    [
+                      ["Pseudocode", unpackDual(content).pseudo],
+                      ["Python", unpackDual(content).python],
+                    ] as const
+                  ).map(([label, half]) => (
+                    <div key={label} className="min-w-0">
+                      <p className="text-xs font-medium text-wood-600 mb-1">
+                        {label}
+                      </p>
+                      <pre className="bg-cream-50 border border-wood-200 rounded-cozy-lg p-4 overflow-x-auto text-sm font-mono text-wood-900 shadow-cozy min-h-[4rem]">
+                        {half.trim() ? (
+                          half
+                        ) : (
+                          <span className="italic text-wood-400">Empty</span>
+                        )}
+                      </pre>
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <pre className="bg-cream-50 border border-wood-200 rounded-cozy-lg p-4 overflow-x-auto text-sm font-mono text-wood-900 shadow-cozy">
                   {content}

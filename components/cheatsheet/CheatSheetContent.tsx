@@ -13,6 +13,7 @@ import {
   TURTLE_SECTION,
   PYGAME_SECTION,
   PYTHON_TIPS_SECTION,
+  PSEUDOCODE_SECTION,
 } from "@/lib/python-cheatsheet-content";
 
 export type CheatSheetLanguage = "csharp" | "python";
@@ -59,6 +60,7 @@ const CSHARP_GROUPS: TocGroup[] = [
 
 const PYTHON_GROUPS: TocGroup[] = [
   { label: "Python basics", sections: PYTHON_SECTIONS },
+  { label: "Pseudocode", sections: [PSEUDOCODE_SECTION] },
   { label: "Graphics & games", sections: [TURTLE_SECTION, PYGAME_SECTION] },
   { label: "Tips", sections: [PYTHON_TIPS_SECTION] },
 ];

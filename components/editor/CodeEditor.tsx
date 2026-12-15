@@ -6,6 +6,7 @@ import type { OnMount, OnChange } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
 import { Loader2 } from "lucide-react";
 import { setupMonaco } from "@/lib/monaco/setup";
+import { PseudoSymbolButtons, insertAtCursor } from "./SymbolButtons";
 
 // Lazy-load the editor to avoid SSR issues with Monaco's window references
 const Editor = dynamic(
@@ -121,6 +122,11 @@ export function CodeEditor({
           <span className="text-wood-400">·</span>
           <span>{languageLabel}</span>
         </div>
+        {language === "pseudocode" && !readOnly && (
+          <PseudoSymbolButtons
+            onInsert={(sym) => insertAtCursor(editorRef.current, sym)}
+          />
+        )}
         <div className="text-wood-500">
           {isReady ? (
             <span className="flex items-center gap-1.5">
@@ -145,6 +151,7 @@ export function CodeEditor({
           language={language}
           value={value}
           onChange={handleChange}
+          beforeMount={setupMonaco}
           onMount={handleMount}
           options={{
             minimap: { enabled: false },

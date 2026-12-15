@@ -439,6 +439,79 @@ export const PYGAME_SECTION: CheatSection = {
   ],
 };
 
+/**
+ * AP CSP exam reference-sheet pseudocode, each construct next to its
+ * Python equivalent. Lists start at index 1 in pseudocode, 0 in Python.
+ */
+export const PSEUDOCODE_SECTION: CheatSection = {
+  id: "py-pseudocode",
+  title: "AP CSP pseudocode → Python",
+  intro:
+    "The pseudocode from the AP CSP exam reference sheet, with the matching Python. Use the ← ≠ ≤ ≥ buttons above the pseudocode editor, or type <- != <= >=.",
+  entries: [
+    {
+      term: "Assign",
+      signature: "a ← expression",
+      description: "",
+      example: "a = expression",
+    },
+    {
+      term: "DISPLAY / INPUT",
+      signature: "DISPLAY(expression)\nname ← INPUT()",
+      description: "DISPLAY shows a value followed by a space.",
+      example: 'print(expression, end=" ")\nname = input()',
+    },
+    {
+      term: "Math",
+      signature: "a + b   a - b   a * b   a / b\na MOD b\nRANDOM(a, b)",
+      description: "RANDOM includes both a and b.",
+      example: "a + b   a - b   a * b   a / b\na % b\nrandom.randint(a, b)",
+    },
+    {
+      term: "Compare & logic",
+      signature: "a = b   a ≠ b   a < b   a ≤ b   a > b   a ≥ b\nNOT c   c AND d   c OR d",
+      description: "= compares in pseudocode; only ← assigns.",
+      example: "a == b  a != b  a < b  a <= b  a > b  a >= b\nnot c   c and d   c or d",
+    },
+    {
+      term: "IF / ELSE",
+      signature: "IF(condition)\n{\n    <block>\n}\nELSE\n{\n    <block>\n}",
+      description: "",
+      example: "if condition:\n    <block>\nelse:\n    <block>",
+    },
+    {
+      term: "REPEAT n TIMES",
+      signature: "REPEAT n TIMES\n{\n    <block>\n}",
+      description: "",
+      example: "for i in range(n):\n    <block>",
+    },
+    {
+      term: "REPEAT UNTIL",
+      signature: "REPEAT UNTIL(condition)\n{\n    <block>\n}",
+      description: "Stops when the condition becomes true; Python's while runs while it's true, so flip it with not.",
+      example: "while not condition:\n    <block>",
+    },
+    {
+      term: "Lists",
+      signature: "aList ← [1, 2, 3]\naList[i]\nAPPEND(aList, value)\nINSERT(aList, i, value)\nREMOVE(aList, i)\nLENGTH(aList)",
+      description: "Pseudocode lists start at index 1, so aList[1] is the first item. In Python that's aList[0].",
+      example: "a_list = [1, 2, 3]\na_list[i - 1]\na_list.append(value)\na_list.insert(i - 1, value)\na_list.pop(i - 1)\nlen(a_list)",
+    },
+    {
+      term: "FOR EACH",
+      signature: "FOR EACH item IN aList\n{\n    <block>\n}",
+      description: "",
+      example: "for item in a_list:\n    <block>",
+    },
+    {
+      term: "PROCEDURE / RETURN",
+      signature: "PROCEDURE name(p1, p2)\n{\n    <block>\n    RETURN(expression)\n}",
+      description: "",
+      example: "def name(p1, p2):\n    <block>\n    return expression",
+    },
+  ],
+};
+
 export const PYTHON_TIPS_SECTION: CheatSection = {
   id: "py-tips",
   title: "Tips",

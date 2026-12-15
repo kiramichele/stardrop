@@ -29,35 +29,75 @@ export function resolveRunAs(mode: CodeRunMode): RunAs | null {
 /**
  * What a code assignment runs as. C# runs on the Piston server; Python
  * runs in the student's browser (Pyodide). "none" / "python_none" are
- * submission-only, and only pick the editor's language. Any stored
- * 'unity' / legacy 'both' value is treated as C# (Unity practice lives
- * in Unity Lab).
+ * submission-only, and only pick the editor's language. "pseudocode" is
+ * AP CSP-style pseudocode, turned in but never run; "pseudo_python" is
+ * pseudocode and Python side by side (both halves packed into one stored
+ * string, see lib/pseudocode.ts), with a Run button for the Python. Any
+ * stored 'unity' / legacy 'both' value is treated as C# (Unity practice
+ * lives in Unity Lab).
  */
-export type AssignmentRunMode = "csharp" | "none" | "python" | "python_none";
+export type AssignmentRunMode =
+  | "csharp"
+  | "none"
+  | "python"
+  | "python_none"
+  | "pseudocode"
+  | "pseudo_python";
+
+const ASSIGNMENT_RUN_MODES: readonly string[] = [
+  "csharp",
+  "none",
+  "python",
+  "python_none",
+  "pseudocode",
+  "pseudo_python",
+];
 
 export function resolveAssignmentRunMode(
   stored: string | null | undefined
 ): AssignmentRunMode {
-  if (stored === "none" || stored === "python" || stored === "python_none") {
-    return stored;
-  }
+  return stored && ASSIGNMENT_RUN_MODES.includes(stored)
+    ? (stored as AssignmentRunMode)
+    : "csharp";
+}
+
+/** The editor setup an assignment uses. */
+export type AssignmentEditorKind =
+  | "csharp"
+  | "python"
+  | "pseudocode"
+  | "pseudo_python";
+
+export function assignmentEditorKind(
+  mode: AssignmentRunMode
+): AssignmentEditorKind {
+  if (mode === "python" || mode === "python_none") return "python";
+  if (mode === "pseudocode" || mode === "pseudo_python") return mode;
   return "csharp";
 }
 
+/**
+ * Highlighting language for the stored text (diffs, Constellation).
+ * Packed side-by-side answers highlight as Python, since their marker
+ * lines are Python comments.
+ */
 export function assignmentLanguage(
   mode: AssignmentRunMode
-): "python" | "csharp" {
-  return mode === "python" || mode === "python_none" ? "python" : "csharp";
+): "python" | "csharp" | "pseudocode" {
+  const kind = assignmentEditorKind(mode);
+  return kind === "pseudo_python" ? "python" : kind;
 }
 
 export function assignmentHasRunButton(mode: AssignmentRunMode): boolean {
-  return mode === "csharp" || mode === "python";
+  return mode === "csharp" || mode === "python" || mode === "pseudo_python";
 }
 
 /** Labels for the assignment-form select. */
 export const ASSIGNMENT_RUN_MODE_LABELS: Record<AssignmentRunMode, string> = {
   python: "Python, with a Run button",
   python_none: "Python, submission only (no Run button)",
+  pseudocode: "Pseudocode (AP CSP style), submission only",
+  pseudo_python: "Pseudocode + Python side by side, with a Run button",
   csharp: "C#, with a Run button",
   none: "C#, submission only (no Run button)",
 };
@@ -66,9 +106,14 @@ export const ASSIGNMENT_RUN_MODE_LABELS: Record<AssignmentRunMode, string> = {
 export function assignmentRunModeOptions(
   pythonFirst: boolean
 ): AssignmentRunMode[] {
-  return pythonFirst
-    ? ["python", "python_none", "csharp", "none"]
-    : ["csharp", "none", "python", "python_none"];
+  const csp: AssignmentRunMode[] = [
+    "python",
+    "python_none",
+    "pseudocode",
+    "pseudo_python",
+  ];
+  const cs: AssignmentRunMode[] = ["csharp", "none"];
+  return pythonFirst ? [...csp, ...cs] : [...cs, ...csp];
 }
 
 /** A row from playground_programs. */
@@ -93,12 +138,26 @@ export type PlaygroundProgram = {
  */
 export const PLAYGROUND_LANGUAGES: { key: string; label: string }[] = [
   { key: "python", label: "Python" },
+  { key: "pseudocode", label: "Pseudocode" },
+  { key: "pseudo_python", label: "Pseudocode + Python" },
   { key: "csharp", label: "C#" },
   { key: "csharp_unity", label: "C# (Unity)" },
 ];
 
 export function isPythonLanguage(language: string): boolean {
   return language === "python";
+}
+
+/**
+ * The CS Principles languages: Python, pseudocode, and the two side by
+ * side ("pseudo_python", stored packed; see lib/pseudocode.ts).
+ */
+export function isCspLanguage(language: string): boolean {
+  return (
+    language === "python" ||
+    language === "pseudocode" ||
+    language === "pseudo_python"
+  );
 }
 
 /** Python starters for the Playground's New menu. */

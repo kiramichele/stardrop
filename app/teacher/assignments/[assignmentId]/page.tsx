@@ -214,8 +214,8 @@ export default async function AssignmentDetailPage({
     isInteractive || isDevlog || isVideoResponse || isCode || isUnityUpload;
   const hasInteractiveHtml = !!assignment.interactive_html_url;
   const collabConfig = readCollabConfig(assignment);
-  // Only "csharp" / "none" exist for assignments now; legacy Unity values
-  // read as C#.
+  // C#, Python, or pseudocode (see lib/playground.ts); legacy Unity
+  // values read as C#.
   const resolvedCodeRunMode = resolveAssignmentRunMode(
     (assignment as { code_run_mode?: string }).code_run_mode
   );

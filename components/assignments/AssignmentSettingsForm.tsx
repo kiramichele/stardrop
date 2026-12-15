@@ -357,7 +357,9 @@ export function AssignmentSettingsForm({
           name="code_run_mode"
           defaultValue={initialCodeRunMode}
         >
-          {assignmentRunModeOptions(initialCodeRunMode.startsWith("python")).map(
+          {assignmentRunModeOptions(
+            initialCodeRunMode !== "csharp" && initialCodeRunMode !== "none"
+          ).map(
             (key) => (
               <option key={key} value={key}>
                 {ASSIGNMENT_RUN_MODE_LABELS[key]}

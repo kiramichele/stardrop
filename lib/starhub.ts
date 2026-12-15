@@ -175,7 +175,7 @@ export type PortfolioEntry =
       assignmentId: string;
       assignmentType: string;
       /** Code submissions: "python" or "csharp", from the assignment. */
-      codeLanguage: "python" | "csharp";
+      codeLanguage: "python" | "csharp" | "pseudocode";
       content: string | null;
       structuredData: unknown;
       uploadedFiles: SubmissionMedia[];

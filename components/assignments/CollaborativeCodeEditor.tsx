@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import type { OnMount } from "@monaco-editor/react";
+import type { Monaco } from "@monaco-editor/react";
+import type { editor } from "monaco-editor";
 import * as Y from "yjs";
 import { Awareness } from "y-protocols/awareness";
 import { MonacoBinding } from "y-monaco";
@@ -12,7 +13,15 @@ import { Card } from "@/components/ui/Card";
 import { CodeRunner } from "@/components/playground/CodeRunner";
 import { PythonRunner } from "@/components/python/PythonRunner";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
-import { assignmentLanguage, type AssignmentRunMode } from "@/lib/playground";
+import {
+  assignmentEditorKind,
+  type AssignmentRunMode,
+} from "@/lib/playground";
+import { packDual } from "@/lib/pseudocode";
+import {
+  PseudoSymbolButtons,
+  insertAtCursor,
+} from "@/components/editor/SymbolButtons";
 import { setupMonaco } from "@/lib/monaco/setup";
 import { createClient } from "@/lib/supabase/client";
 import { SupabaseYjsProvider } from "@/lib/collab/supabase-provider";
@@ -80,12 +89,18 @@ export function CollaborativeCodeEditor({
   graded,
   codeRunMode,
 }: CollaborativeCodeEditorProps) {
-  const isPython = assignmentLanguage(codeRunMode) === "python";
+  const kind = assignmentEditorKind(codeRunMode);
+  const isDual = kind === "pseudo_python";
+  // The main editor's language. Side by side adds a pseudocode editor
+  // (its own shared text, "pseudo") to the left of the Python one.
+  const mainKind = isDual ? "python" : kind;
   const docRef = useRef<Y.Doc | null>(null);
   const ytextRef = useRef<Y.Text | null>(null);
+  const pseudoTextRef = useRef<Y.Text | null>(null);
   const awarenessRef = useRef<Awareness | null>(null);
   const providerRef = useRef<SupabaseYjsProvider | null>(null);
-  const bindingRef = useRef<MonacoBinding | null>(null);
+  const bindingsRef = useRef<MonacoBinding[]>([]);
+  const mountedRef = useRef(0);
   const styleRef = useRef<HTMLStyleElement | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -142,11 +157,9 @@ export function CollaborativeCodeEditor({
     );
   }
 
-  const handleMount: OnMount = (editorInstance, monaco) => {
-    if (docRef.current) return; // guard against double-mount
-    setupMonaco(monaco);
-    monaco.editor.setTheme("stardrop-cozy");
-
+  /** Build the shared doc + realtime provider on the first editor mount. */
+  function ensureDoc(): Y.Doc {
+    if (docRef.current) return docRef.current;
     const doc = new Y.Doc();
     try {
       Y.applyUpdate(doc, fromB64(initialState));
@@ -154,6 +167,7 @@ export function CollaborativeCodeEditor({
       /* start empty if the seed is bad */
     }
     const ytext = doc.getText("code");
+    const pseudoText = doc.getText("pseudo");
     const awareness = new Awareness(doc);
     awareness.setLocalStateField("user", {
       name: me.name,
@@ -170,41 +184,68 @@ export function CollaborativeCodeEditor({
       doc,
       awareness
     );
-    const model = editorInstance.getModel();
-    const binding = model
-      ? new MonacoBinding(ytext, model, new Set([editorInstance]), awareness)
-      : null;
 
     docRef.current = doc;
     ytextRef.current = ytext;
+    pseudoTextRef.current = pseudoText;
     awarenessRef.current = awareness;
     providerRef.current = provider;
-    bindingRef.current = binding;
 
     awareness.on("change", () => refreshPeerStyles(awareness));
     refreshPeerStyles(awareness);
 
     // Debounced autosave of the shared doc — keeps saving even after
-    // grading, since the group can still turn in a revision.
+    // grading, since the group can still turn in a revision. Side-by-side
+    // answers save both halves packed into one string.
     doc.on("update", () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
         setSaveState("saving");
         const state = toB64(Y.encodeStateAsUpdate(doc));
-        saveGroupDocument(groupId, state, ytext.toString()).then(() => {
+        const text = isDual
+          ? packDual({
+              pseudo: pseudoText.toString(),
+              python: ytext.toString(),
+            })
+          : ytext.toString();
+        saveGroupDocument(groupId, state, text).then(() => {
           setSaveState("saved");
           setTimeout(() => setSaveState("idle"), 1200);
         });
       }, AUTOSAVE_MS);
     });
+    return doc;
+  }
 
-    setReady(true);
-  };
+  /** Bind one Monaco editor to one shared text in the doc. */
+  function bindEditor(
+    editorInstance: editor.IStandaloneCodeEditor,
+    monaco: Monaco,
+    textName: "code" | "pseudo"
+  ) {
+    setupMonaco(monaco);
+    monaco.editor.setTheme("stardrop-cozy");
+    const doc = ensureDoc();
+    const model = editorInstance.getModel();
+    if (model && awarenessRef.current) {
+      bindingsRef.current.push(
+        new MonacoBinding(
+          doc.getText(textName),
+          model,
+          new Set([editorInstance]),
+          awarenessRef.current
+        )
+      );
+    }
+    mountedRef.current += 1;
+    if (mountedRef.current >= (isDual ? 2 : 1)) setReady(true);
+  }
 
   useEffect(() => {
+    const bindings = bindingsRef.current;
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
-      bindingRef.current?.destroy();
+      bindings.forEach((b) => b.destroy());
       providerRef.current?.destroy();
       docRef.current?.destroy();
       styleRef.current?.remove();
@@ -261,57 +302,24 @@ export function CollaborativeCodeEditor({
       </div>
 
       <div className="flex justify-end">
-        <CheatSheetButton language={isPython ? "python" : "csharp"} />
+        <CheatSheetButton language={kind === "csharp" ? "csharp" : "python"} />
       </div>
 
-      <div className="rounded-cozy-lg overflow-hidden border border-wood-200 shadow-cozy bg-cream-50">
-        <div className="flex items-center justify-between px-4 py-2 bg-cream-100 border-b border-wood-100 text-xs">
-          <div className="flex items-center gap-2 text-wood-600">
-            <span className="font-mono">
-              {isPython ? "main.py" : "script.cs"}
-            </span>
-            <span className="text-wood-400">·</span>
-            <span>{isPython ? "Python" : "C#"} · shared</span>
-          </div>
-          <div className="text-wood-500">
-            {!ready ? (
-              <span className="flex items-center gap-1.5">
-                <Loader2 className="w-3 h-3 animate-spin" />
-                Connecting…
-              </span>
-            ) : saveState === "saving" ? (
-              <span>Saving…</span>
-            ) : saveState === "saved" ? (
-              <span className="text-sage-700">Saved</span>
-            ) : (
-              <span className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-sage-500" />
-                Live
-              </span>
-            )}
-          </div>
-        </div>
-        <div style={{ height: "60vh" }}>
-          <Editor
-            height="100%"
-            defaultLanguage={assignmentLanguage(codeRunMode)}
-            onMount={handleMount}
-            options={{
-              minimap: { enabled: false },
-              fontSize: 14,
-              fontFamily:
-                'ui-monospace, SFMono-Regular, Menlo, "Cascadia Code", monospace',
-              fontLigatures: true,
-              automaticLayout: true,
-              tabSize: 4,
-              insertSpaces: true,
-              wordWrap: "on",
-              scrollBeyondLastLine: false,
-              padding: { top: 16, bottom: 16 },
-              smoothScrolling: true,
-            }}
+      <div className={isDual ? "grid grid-cols-1 lg:grid-cols-2 gap-4" : ""}>
+        {isDual && (
+          <SharedEditor
+            kind="pseudocode"
+            ready={ready}
+            saveState={saveState}
+            onMount={(ed, monaco) => bindEditor(ed, monaco, "pseudo")}
           />
-        </div>
+        )}
+        <SharedEditor
+          kind={mainKind}
+          ready={ready}
+          saveState={saveState}
+          onMount={(ed, monaco) => bindEditor(ed, monaco, "code")}
+        />
       </div>
 
       {codeRunMode === "csharp" && (
@@ -323,7 +331,7 @@ export function CollaborativeCodeEditor({
           />
         </Card>
       )}
-      {codeRunMode === "python" && (
+      {(codeRunMode === "python" || codeRunMode === "pseudo_python") && (
         <Card>
           <h3 className="font-display text-lg text-wood-900 mb-3">Try it out</h3>
           <PythonRunner
@@ -368,6 +376,91 @@ export function CollaborativeCodeEditor({
               ? "Re-submit"
               : "Submit for group"}
         </Button>
+      </div>
+    </div>
+  );
+}
+
+const SHARED_LABELS: Record<
+  "csharp" | "python" | "pseudocode",
+  { file: string; label: string }
+> = {
+  csharp: { file: "script.cs", label: "C#" },
+  python: { file: "main.py", label: "Python" },
+  pseudocode: { file: "pseudocode", label: "AP CSP pseudocode" },
+};
+
+/** One Monaco editor with the group's status bar on top. */
+function SharedEditor({
+  kind,
+  ready,
+  saveState,
+  onMount,
+}: {
+  kind: "csharp" | "python" | "pseudocode";
+  ready: boolean;
+  saveState: "idle" | "saving" | "saved";
+  onMount: (ed: editor.IStandaloneCodeEditor, monaco: Monaco) => void;
+}) {
+  const edRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const mountedOnce = useRef(false);
+  return (
+    <div className="rounded-cozy-lg overflow-hidden border border-wood-200 shadow-cozy bg-cream-50">
+      <div className="flex items-center justify-between gap-2 px-4 py-2 bg-cream-100 border-b border-wood-100 text-xs">
+        <div className="flex items-center gap-2 text-wood-600">
+          <span className="font-mono">{SHARED_LABELS[kind].file}</span>
+          <span className="text-wood-400">·</span>
+          <span>{SHARED_LABELS[kind].label} · shared</span>
+        </div>
+        {kind === "pseudocode" && (
+          <PseudoSymbolButtons
+            onInsert={(sym) => insertAtCursor(edRef.current, sym)}
+          />
+        )}
+        <div className="text-wood-500">
+          {!ready ? (
+            <span className="flex items-center gap-1.5">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              Connecting…
+            </span>
+          ) : saveState === "saving" ? (
+            <span>Saving…</span>
+          ) : saveState === "saved" ? (
+            <span className="text-sage-700">Saved</span>
+          ) : (
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-sage-500" />
+              Live
+            </span>
+          )}
+        </div>
+      </div>
+      <div style={{ height: "60vh" }}>
+        <Editor
+          height="100%"
+          defaultLanguage={kind}
+          beforeMount={setupMonaco}
+          onMount={(ed, monaco) => {
+            if (mountedOnce.current) return; // guard against double-mount
+            mountedOnce.current = true;
+            edRef.current = ed;
+            onMount(ed, monaco);
+          }}
+          options={{
+            minimap: { enabled: false },
+            fontSize: 14,
+            fontFamily:
+              'ui-monospace, SFMono-Regular, Menlo, "Cascadia Code", monospace',
+            fontLigatures: true,
+            automaticLayout: true,
+            tabSize: 4,
+            insertSpaces: true,
+            wordWrap: "on",
+            scrollBeyondLastLine: false,
+            padding: { top: 16, bottom: 16 },
+            smoothScrolling: true,
+          }}
+        />
       </div>
     </div>
   );

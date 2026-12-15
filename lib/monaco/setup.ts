@@ -7,6 +7,7 @@ import {
   CSHARP_KEYWORDS,
   type UnityMember,
 } from "./unity-api";
+import { PSEUDO_KEYWORDS, PSEUDO_BUILTINS } from "@/lib/pseudocode";
 
 // Track if we've already registered to avoid double-registration on HMR
 let registered = false;
@@ -15,6 +16,7 @@ export function setupMonaco(monaco: Monaco) {
   defineStardropTheme(monaco);
   if (!registered) {
     registerUnityCompletions(monaco);
+    registerPseudocode(monaco);
     registered = true;
   }
 }
@@ -187,4 +189,90 @@ function memberToCompletion(
       : undefined,
     range,
   };
+}
+
+// =============================================================
+// AP CSP pseudocode: highlighting plus snippet completions for the
+// reference-sheet constructs. Nothing runs it; it's for writing.
+// =============================================================
+const PSEUDO_SNIPPETS: { label: string; insert: string; detail: string }[] = [
+  { label: "IF", insert: "IF(${1:condition})\n{\n\t$0\n}", detail: "IF(condition) { … }" },
+  { label: "IF ELSE", insert: "IF(${1:condition})\n{\n\t$2\n}\nELSE\n{\n\t$0\n}", detail: "IF(condition) { … } ELSE { … }" },
+  { label: "REPEAT TIMES", insert: "REPEAT ${1:n} TIMES\n{\n\t$0\n}", detail: "REPEAT n TIMES { … }" },
+  { label: "REPEAT UNTIL", insert: "REPEAT UNTIL(${1:condition})\n{\n\t$0\n}", detail: "REPEAT UNTIL(condition) { … }" },
+  { label: "FOR EACH", insert: "FOR EACH ${1:item} IN ${2:aList}\n{\n\t$0\n}", detail: "FOR EACH item IN aList { … }" },
+  { label: "PROCEDURE", insert: "PROCEDURE ${1:name}(${2:parameter})\n{\n\t$0\n}", detail: "PROCEDURE name(parameters) { … }" },
+  { label: "RETURN", insert: "RETURN(${1:expression})", detail: "RETURN(expression)" },
+  { label: "DISPLAY", insert: "DISPLAY(${1:expression})", detail: "Shows a value, followed by a space" },
+  { label: "INPUT", insert: "INPUT()", detail: "A value typed by the user" },
+  { label: "RANDOM", insert: "RANDOM(${1:a}, ${2:b})", detail: "A random integer from a to b, inclusive" },
+  { label: "APPEND", insert: "APPEND(${1:aList}, ${2:value})", detail: "Adds value to the end of aList" },
+  { label: "INSERT", insert: "INSERT(${1:aList}, ${2:i}, ${3:value})", detail: "Inserts value at index i (lists start at 1)" },
+  { label: "REMOVE", insert: "REMOVE(${1:aList}, ${2:i})", detail: "Removes the item at index i" },
+  { label: "LENGTH", insert: "LENGTH(${1:aList})", detail: "Number of items in aList" },
+];
+
+function registerPseudocode(monaco: Monaco) {
+  monaco.languages.register({ id: "pseudocode" });
+  monaco.languages.setMonarchTokensProvider("pseudocode", {
+    keywords: PSEUDO_KEYWORDS,
+    builtins: PSEUDO_BUILTINS,
+    tokenizer: {
+      root: [
+        [/\/\/.*$/, "comment"],
+        [/#.*$/, "comment"],
+        [/"[^"]*"?/, "string"],
+        [/\d+(\.\d+)?/, "number"],
+        [/\b(true|false|TRUE|FALSE)\b/, "keyword"],
+        [
+          /[A-Za-z_][A-Za-z0-9_]*/,
+          {
+            cases: {
+              "@keywords": "keyword",
+              "@builtins": "type.identifier",
+              "@default": "identifier",
+            },
+          },
+        ],
+        [/←|<-|≠|≤|≥|!=|<=|>=|[=<>+\-*/]/, "operator"],
+        [/[{}()[\],]/, "delimiter"],
+      ],
+    },
+  });
+  monaco.languages.setLanguageConfiguration("pseudocode", {
+    comments: { lineComment: "//" },
+    brackets: [
+      ["{", "}"],
+      ["[", "]"],
+      ["(", ")"],
+    ],
+    autoClosingPairs: [
+      { open: "{", close: "}" },
+      { open: "[", close: "]" },
+      { open: "(", close: ")" },
+      { open: '"', close: '"' },
+    ],
+  });
+  monaco.languages.registerCompletionItemProvider("pseudocode", {
+    provideCompletionItems(model: editor.ITextModel, position: Position) {
+      const word = model.getWordUntilPosition(position);
+      const range = {
+        startLineNumber: position.lineNumber,
+        endLineNumber: position.lineNumber,
+        startColumn: word.startColumn,
+        endColumn: word.endColumn,
+      };
+      return {
+        suggestions: PSEUDO_SNIPPETS.map((s) => ({
+          label: s.label,
+          kind: monaco.languages.CompletionItemKind.Snippet,
+          insertText: s.insert,
+          insertTextRules:
+            monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          detail: s.detail,
+          range,
+        })),
+      };
+    },
+  });
 }

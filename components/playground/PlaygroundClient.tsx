@@ -31,8 +31,21 @@ import {
   PYTHON_TURTLE_STARTER,
   PYGAME_STARTER,
   isPythonLanguage,
+  isCspLanguage,
   type PlaygroundProgram,
 } from "@/lib/playground";
+import type { editor as MonacoEditor } from "monaco-editor";
+import {
+  PSEUDOCODE_STARTER,
+  PSEUDO_PYTHON_STARTER,
+  packDual,
+  unpackDual,
+} from "@/lib/pseudocode";
+import { setupMonaco } from "@/lib/monaco/setup";
+import {
+  PseudoSymbolButtons,
+  insertAtCursor,
+} from "@/components/editor/SymbolButtons";
 import { CodeRunner } from "./CodeRunner";
 import { PythonRunner } from "@/components/python/PythonRunner";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
@@ -56,11 +69,17 @@ const MONACO_LANG: Record<string, string> = {
   csharp: "csharp",
   csharp_unity: "csharp",
   python: "python",
+  pseudocode: "pseudocode",
 };
+
+const isDual = (language: string) => language === "pseudo_python";
+const EMPTY_DUAL = packDual({ pseudo: "", python: "" });
 
 /** Starter code when switching the language pill on an untouched editor. */
 function starterFor(language: string): string {
   if (language === "python") return PYTHON_STARTER;
+  if (language === "pseudocode") return PSEUDOCODE_STARTER;
+  if (language === "pseudo_python") return PSEUDO_PYTHON_STARTER;
   if (language === "csharp_unity") return CSHARP_UNITY_STARTER;
   return CSHARP_CONSOLE_STARTER;
 }
@@ -77,6 +96,8 @@ const PYTHON_TEMPLATES: NewTemplate[] = [
   { key: "python", label: "Python", hint: "print() and input()", language: "python", code: PYTHON_STARTER },
   { key: "turtle", label: "Python turtle", hint: "Draw with a turtle", language: "python", code: PYTHON_TURTLE_STARTER },
   { key: "pygame", label: "pygame", hint: "A game window with a moving dot", language: "python", code: PYGAME_STARTER },
+  { key: "pseudocode", label: "Pseudocode", hint: "AP CSP style, for planning", language: "pseudocode", code: PSEUDOCODE_STARTER },
+  { key: "pseudo_python", label: "Pseudocode + Python", hint: "Side by side", language: "pseudo_python", code: PSEUDO_PYTHON_STARTER },
 ];
 
 const CSHARP_TEMPLATES: NewTemplate[] = [
@@ -108,7 +129,10 @@ export function PlaygroundClient({
   // The live Monaco editor instance. We bypass React when swapping
   // contents (defaultValue is only read on mount, and switching to a
   // controlled `value` makes typing noticeably laggy).
-  const editorRef = useRef<{ setValue: (v: string) => void } | null>(null);
+  const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+  // The two panes of the side-by-side (pseudocode + Python) layout.
+  const pseudoEdRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+  const pyEdRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
 
   const [title, setTitle] = useState(initialProgram?.title ?? "");
   const [language, setLanguage] = useState(
@@ -117,7 +141,7 @@ export function PlaygroundClient({
   // A saved C# program opened in a Python-only course still shows its
   // own language in the picker.
   const languageOptions = PLAYGROUND_LANGUAGES.filter(
-    (l) => allowCSharp || isPythonLanguage(l.key) || l.key === language
+    (l) => allowCSharp || isCspLanguage(l.key) || l.key === language
   );
   const templates = [
     ...PYTHON_TEMPLATES,
@@ -126,15 +150,38 @@ export function PlaygroundClient({
       key: "blank",
       label: "Blank",
       hint: "Empty editor",
-      language: isPythonLanguage(language) ? "python" : language,
-      code: "",
+      language,
+      code: isDual(language) ? EMPTY_DUAL : "",
     },
   ];
 
-  /** Replace the editor's buffer AND our cached ref in one go. */
-  function replaceEditorContents(next: string) {
+  /**
+   * Replace the editor's buffer AND our cached ref in one go. When the
+   * layout is about to change (one pane ↔ side by side) the editors
+   * remount and read codeRef, so only the ref is updated.
+   */
+  function replaceEditorContents(next: string, nextLang: string = language) {
+    if (isDual(nextLang) !== isDual(language)) {
+      codeRef.current = next;
+      return;
+    }
+    if (isDual(language)) {
+      const { pseudo, python } = unpackDual(next);
+      pseudoEdRef.current?.setValue(pseudo);
+      pyEdRef.current?.setValue(python);
+    } else {
+      editorRef.current?.setValue(next);
+    }
     codeRef.current = next;
-    editorRef.current?.setValue(next);
+  }
+
+  /** Re-pack both panes after an edit in either one. */
+  function onDualChange() {
+    const current = unpackDual(codeRef.current);
+    codeRef.current = packDual({
+      pseudo: pseudoEdRef.current?.getValue() ?? current.pseudo,
+      python: pyEdRef.current?.getValue() ?? current.python,
+    });
   }
   // Stored separately so the Save button reflects edits even before
   // Monaco emits an onChange (controlled value would also trigger
@@ -160,7 +207,7 @@ export function PlaygroundClient({
 
   function newFrom(template: NewTemplate) {
     if (!confirm("Start a new program? Unsaved changes will be lost.")) return;
-    replaceEditorContents(template.code);
+    replaceEditorContents(template.code, template.language);
     setTitle("");
     setLanguage(template.language);
     setLoadedProgram(null);
@@ -187,6 +234,9 @@ export function PlaygroundClient({
       PYTHON_STARTER.trim(),
       PYTHON_TURTLE_STARTER.trim(),
       PYGAME_STARTER.trim(),
+      PSEUDOCODE_STARTER.trim(),
+      PSEUDO_PYTHON_STARTER.trim(),
+      EMPTY_DUAL.trim(),
     ];
     const savedSnapshot = loadedProgram?.code.trim();
     const isUntouched =
@@ -198,7 +248,39 @@ export function PlaygroundClient({
 
     if (isUntouched && !loadedProgram) {
       // Brand-new editor on a starter — silently swap to the other one.
-      replaceEditorContents(starterForNext);
+      replaceEditorContents(starterForNext, nextLang);
+      setLanguage(nextLang);
+      return;
+    }
+
+    // Into or out of side by side within Python / pseudocode: carry the
+    // code over to the matching pane instead of resetting it.
+    if (
+      (isDual(nextLang) || isDual(language)) &&
+      isCspLanguage(nextLang) &&
+      isCspLanguage(language)
+    ) {
+      let next: string;
+      let lost = "";
+      if (isDual(nextLang)) {
+        next = packDual({
+          pseudo: language === "pseudocode" ? codeRef.current : "",
+          python: language === "python" ? codeRef.current : "",
+        });
+      } else {
+        const halves = unpackDual(codeRef.current);
+        const keepPseudo = nextLang === "pseudocode";
+        next = keepPseudo ? halves.pseudo : halves.python;
+        const dropped = keepPseudo ? halves.python : halves.pseudo;
+        if (dropped.trim()) lost = keepPseudo ? "Python" : "pseudocode";
+      }
+      if (
+        lost &&
+        !confirm(`Switching removes your ${lost} side. Continue?`)
+      ) {
+        return;
+      }
+      replaceEditorContents(next, nextLang);
       setLanguage(nextLang);
       return;
     }
@@ -209,7 +291,16 @@ export function PlaygroundClient({
     const wantsReset = confirm(
       `Replace the editor with the ${flavour} starter code? Your current code will be lost.`
     );
-    if (wantsReset) replaceEditorContents(starterForNext);
+    if (wantsReset) replaceEditorContents(starterForNext, nextLang);
+    else if (isDual(language) !== isDual(nextLang)) {
+      // Keeping the code across a layout change: one pane gets it all.
+      replaceEditorContents(
+        isDual(nextLang)
+          ? packDual({ pseudo: "", python: codeRef.current })
+          : unpackDual(codeRef.current).python,
+        nextLang
+      );
+    }
     setLanguage(nextLang);
   }
 
@@ -341,7 +432,8 @@ export function PlaygroundClient({
                   <FileCode2 className="w-3.5 h-3.5" />
                   <span className="truncate max-w-[180px]">{p.title}</span>
                   <span className="text-[0.65rem] text-wood-400 uppercase tracking-wide-label">
-                    {p.language}
+                    {PLAYGROUND_LANGUAGES.find((l) => l.key === p.language)?.label ??
+                      p.language}
                   </span>
                 </Link>
               );
@@ -376,31 +468,39 @@ export function PlaygroundClient({
             ))}
           </Select>
           <CheatSheetButton
-            language={isPythonLanguage(language) ? "python" : "csharp"}
+            language={isCspLanguage(language) ? "python" : "csharp"}
           />
         </div>
 
-        <div className="rounded-cozy border border-wood-200 overflow-hidden">
-          <Editor
-            height="440px"
+        {isDual(language) ? (
+          <div
+            className="grid grid-cols-1 lg:grid-cols-2 gap-3"
+            key={`${loadedProgram?.id ?? "blank"}-dual`}
+          >
+            <PlaygroundPane
+              label="Pseudocode"
+              language="pseudocode"
+              initialValue={() => unpackDual(codeRef.current).pseudo}
+              onChange={onDualChange}
+              editorRef={pseudoEdRef}
+            />
+            <PlaygroundPane
+              label="Python"
+              language="python"
+              initialValue={() => unpackDual(codeRef.current).python}
+              onChange={onDualChange}
+              editorRef={pyEdRef}
+            />
+          </div>
+        ) : (
+          <PlaygroundPane
+            key={`${loadedProgram?.id ?? "blank"}-single`}
             language={MONACO_LANG[language] ?? "plaintext"}
-            defaultValue={codeRef.current}
+            initialValue={() => codeRef.current}
             onChange={onCodeChange}
-            onMount={(editor) => {
-              editorRef.current = editor;
-            }}
-            theme="vs"
-            options={{
-              minimap: { enabled: false },
-              fontSize: 13,
-              lineNumbers: "on",
-              scrollBeyondLastLine: false,
-              automaticLayout: true,
-              wordWrap: "on",
-            }}
-            key={loadedProgram?.id ?? "blank"}
+            editorRef={editorRef}
           />
-        </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2 mt-3">
           <Button onClick={save} disabled={busy || deleteBusy}>
@@ -520,7 +620,14 @@ export function PlaygroundClient({
       {/* Run button + output — action follows the selected language. */}
       <Card>
         <h3 className="font-display text-lg text-wood-900 mb-3">Run it</h3>
-        {isPythonLanguage(language) ? (
+        {language === "pseudocode" ? (
+          <p className="text-sm text-wood-500">
+            Pseudocode is for planning, so it doesn&apos;t run. Switch to
+            Pseudocode + Python to write the Python version next to it.
+          </p>
+        ) : isDual(language) ? (
+          <PythonRunner getCode={() => unpackDual(codeRef.current).python} />
+        ) : isPythonLanguage(language) ? (
           <PythonRunner getCode={() => codeRef.current} />
         ) : (
           <CodeRunner
@@ -572,6 +679,60 @@ function SaveAsForm({
           Cancel
         </Button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * One Monaco pane. Uncontrolled (the initial text is read once, on
+ * mount) because a controlled value makes typing noticeably laggy; the
+ * parent reads the text through onChange / editorRef.
+ */
+function PlaygroundPane({
+  label,
+  language,
+  initialValue,
+  onChange,
+  editorRef,
+}: {
+  label?: string;
+  language: string;
+  initialValue: () => string;
+  onChange: (value: string | undefined) => void;
+  editorRef: React.MutableRefObject<MonacoEditor.IStandaloneCodeEditor | null>;
+}) {
+  const [defaultValue] = useState(initialValue);
+  return (
+    <div className="rounded-cozy border border-wood-200 overflow-hidden min-w-0">
+      {(label || language === "pseudocode") && (
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-cream-100 border-b border-wood-100 text-xs text-wood-600">
+          <span>{label ?? "Pseudocode"}</span>
+          {language === "pseudocode" && (
+            <PseudoSymbolButtons
+              onInsert={(sym) => insertAtCursor(editorRef.current, sym)}
+            />
+          )}
+        </div>
+      )}
+      <Editor
+        height="440px"
+        language={language}
+        defaultValue={defaultValue}
+        onChange={onChange}
+        beforeMount={setupMonaco}
+        onMount={(ed) => {
+          editorRef.current = ed;
+        }}
+        theme="vs"
+        options={{
+          minimap: { enabled: false },
+          fontSize: 13,
+          lineNumbers: "on",
+          scrollBeyondLastLine: false,
+          automaticLayout: true,
+          wordWrap: "on",
+        }}
+      />
     </div>
   );
 }

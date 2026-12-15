@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Save, Send, Check, AlertCircle, Lock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { CodeEditor } from "@/components/editor/CodeEditor";
+import { CodeEditor, type PasteEvent } from "@/components/editor/CodeEditor";
 import { CodeRunner } from "@/components/playground/CodeRunner";
 import { PythonRunner } from "@/components/python/PythonRunner";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
@@ -14,9 +14,11 @@ import {
 } from "@/components/assignments/CommitHistory";
 import {
   CSHARP_CONSOLE_STARTER,
+  assignmentEditorKind,
   assignmentLanguage,
   type AssignmentRunMode,
 } from "@/lib/playground";
+import { packDual, unpackDual } from "@/lib/pseudocode";
 import {
   ensureSubmission,
   saveDraft,
@@ -47,12 +49,19 @@ export function CodeAssignmentEditor({
   codeRunMode = "csharp",
   requireCommit = false,
 }: CodeAssignmentEditorProps) {
-  const isPython = assignmentLanguage(codeRunMode) === "python";
+  const kind = assignmentEditorKind(codeRunMode);
+  const isCsharp = kind === "csharp";
   // Starter for a brand-new submission: explicit prop wins, otherwise the
   // console boilerplate for C# (Unity practice lives in Unity Lab) and an
-  // empty file for Python.
+  // empty file for Python / pseudocode. Side-by-side answers store both
+  // halves packed into one string (lib/pseudocode.ts).
   const resolvedStarter =
-    starterCode ?? (isPython ? "" : CSHARP_CONSOLE_STARTER);
+    starterCode ??
+    (isCsharp
+      ? CSHARP_CONSOLE_STARTER
+      : kind === "pseudo_python"
+        ? packDual({ pseudo: "", python: "" })
+        : "");
   const [code, setCode] = useState(initialContent || resolvedStarter);
   const [status, setStatus] = useState(initialStatus);
   const [submissionId, setSubmissionId] = useState<string | null>(
@@ -177,7 +186,7 @@ export function CodeAssignmentEditor({
       )}
 
       <div className="flex justify-end">
-        <CheatSheetButton language={isPython ? "python" : "csharp"} />
+        <CheatSheetButton language={isCsharp ? "csharp" : "python"} />
       </div>
 
       <CommitBar
@@ -186,19 +195,26 @@ export function CodeAssignmentEditor({
         code={code}
         onRestore={setCode}
         onStatusChange={setCommitStatus}
-        language={isPython ? "python" : "csharp"}
+        language={assignmentLanguage(codeRunMode)}
       />
 
-      <CodeEditor
-        value={code}
-        onChange={setCode}
-        onPaste={(e) => handlePaste(e.content, e.length)}
-        readOnly={isLocked}
-        height="60vh"
-        languageLabel={isPython ? "Python" : "C#"}
-        fileName={isPython ? "main.py" : "script.cs"}
-        language={isPython ? "python" : "csharp"}
-      />
+      {kind === "pseudo_python" ? (
+        <SideBySideEditors
+          code={code}
+          onChange={setCode}
+          onPaste={(e) => handlePaste(e.content, e.length)}
+          readOnly={isLocked}
+        />
+      ) : (
+        <CodeEditor
+          value={code}
+          onChange={setCode}
+          onPaste={(e) => handlePaste(e.content, e.length)}
+          readOnly={isLocked}
+          height="60vh"
+          {...EDITOR_LABELS[kind]}
+        />
+      )}
 
       {codeRunMode === "csharp" && (
         <Card>
@@ -214,6 +230,14 @@ export function CodeAssignmentEditor({
             Try it out
           </h3>
           <PythonRunner getCode={() => code} />
+        </Card>
+      )}
+      {codeRunMode === "pseudo_python" && (
+        <Card>
+          <h3 className="font-display text-lg text-wood-900 mb-3">
+            Try your Python
+          </h3>
+          <PythonRunner getCode={() => unpackDual(code).python} />
         </Card>
       )}
 
@@ -265,6 +289,59 @@ export function CodeAssignmentEditor({
               : "Submit"}
         </Button>
       </div>
+    </div>
+  );
+}
+const EDITOR_LABELS: Record<
+  "csharp" | "python" | "pseudocode",
+  { languageLabel: string; fileName: string; language: string }
+> = {
+  csharp: { languageLabel: "C#", fileName: "script.cs", language: "csharp" },
+  python: { languageLabel: "Python", fileName: "main.py", language: "python" },
+  pseudocode: {
+    languageLabel: "AP CSP pseudocode",
+    fileName: "pseudocode",
+    language: "pseudocode",
+  },
+};
+
+/**
+ * Pseudocode on the left, Python on the right (stacked on narrow
+ * screens). Both halves live in one packed string so saving, commits and
+ * submitting work exactly as they do for a single file.
+ */
+export function SideBySideEditors({
+  code,
+  onChange,
+  onPaste,
+  readOnly,
+  height = "60vh",
+}: {
+  code: string;
+  onChange: (packed: string) => void;
+  onPaste?: (e: PasteEvent) => void;
+  readOnly?: boolean;
+  height?: string;
+}) {
+  const { pseudo, python } = unpackDual(code);
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <CodeEditor
+        value={pseudo}
+        onChange={(v) => onChange(packDual({ pseudo: v, python }))}
+        onPaste={onPaste}
+        readOnly={readOnly}
+        height={height}
+        {...EDITOR_LABELS.pseudocode}
+      />
+      <CodeEditor
+        value={python}
+        onChange={(v) => onChange(packDual({ pseudo, python: v }))}
+        onPaste={onPaste}
+        readOnly={readOnly}
+        height={height}
+        {...EDITOR_LABELS.python}
+      />
     </div>
   );
 }

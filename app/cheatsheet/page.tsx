@@ -12,7 +12,7 @@ const COPY: Record<CheatSheetLanguage, { title: string; description: string }> =
   python: {
     title: "Python cheat sheet",
     description:
-      "Variables, loops, lists, functions, turtle, and pygame, all on one page. Ctrl/⌘+F to jump straight to what you need.",
+      "Variables, loops, lists, functions, AP CSP pseudocode, turtle, and pygame, all on one page. Ctrl/⌘+F to jump straight to what you need.",
   },
   csharp: {
     title: "C# & Unity cheat sheet",
