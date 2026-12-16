@@ -15,6 +15,7 @@ import {
   COMMIT_MESSAGE_MAX,
   validateCommitMessage,
   type CommitSummary,
+  type FetchCommitVersions,
 } from "@/lib/commits";
 import {
   commitCode,
@@ -22,6 +23,29 @@ import {
   listCommits,
 } from "@/app/student/assignments/commit-actions";
 import { CommitList, timeAgo } from "@/components/assignments/CommitList";
+
+/** Where commits are stored: a submission (default) or a Playground program. */
+export type CommitBackend = {
+  commit: (
+    ownerId: string,
+    message: string,
+    code: string,
+    restoredFromId: string | null
+  ) => Promise<{ ok: true; commit: CommitSummary } | { ok: false; error: string }>;
+  list: (
+    ownerId: string
+  ) => Promise<
+    | { ok: true; commits: CommitSummary[]; headCode: string | null }
+    | { ok: false; error: string }
+  >;
+  versions: FetchCommitVersions;
+};
+
+const SUBMISSION_BACKEND: CommitBackend = {
+  commit: commitCode,
+  list: listCommits,
+  versions: getCommitVersions,
+};
 
 export type CommitStatus = {
   commitCount: number;
@@ -33,11 +57,14 @@ interface CommitBarProps {
   /** Creates the submission row on first use; returns its id. */
   ensureSubmission: () => Promise<string | null>;
   code: string;
-  /** Replace the editor contents (Restore). */
-  onRestore: (code: string) => void;
+  /** Replace the editor contents (Restore). `language` is set for
+   * Playground commits. */
+  onRestore: (code: string, language?: string) => void;
   onStatusChange?: (status: CommitStatus) => void;
   /** Monaco language id for the history diffs. */
   language?: string;
+  /** Defaults to the submission's commits (code assignments). */
+  backend?: CommitBackend;
 }
 
 /**
@@ -52,6 +79,7 @@ export function CommitBar({
   onRestore,
   onStatusChange,
   language,
+  backend = SUBMISSION_BACKEND,
 }: CommitBarProps) {
   const [commits, setCommits] = useState<CommitSummary[]>([]);
   const [headCode, setHeadCode] = useState<string | null>(null);
@@ -79,7 +107,7 @@ export function CommitBar({
   useEffect(() => {
     if (!submissionId || loadedForRef.current === submissionId) return;
     loadedForRef.current = submissionId;
-    listCommits(submissionId).then((r) => {
+    backend.list(submissionId).then((r) => {
       if (r.ok) {
         setCommits(r.commits);
         setHeadCode(r.headCode);
@@ -88,6 +116,7 @@ export function CommitBar({
       }
       setLoaded(true);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- backend is stable per mount
   }, [submissionId]);
 
   /** Commit the current editor code. Returns true on success. */
@@ -95,23 +124,23 @@ export function CommitBar({
     async (message: string): Promise<{ ok: boolean; error?: string }> => {
       const subId = await ensureSubmission();
       if (!subId) return { ok: false, error: "Couldn't create your submission." };
-      const r = await commitCode(subId, message, code, restoredFrom?.id ?? null);
+      const r = await backend.commit(subId, message, code, restoredFrom?.id ?? null);
       if (!r.ok) return { ok: false, error: r.error };
       setCommits((prev) => [r.commit, ...prev]);
       setHeadCode(code);
       setRestoredFrom(null);
       return { ok: true };
     },
-    [code, ensureSubmission, restoredFrom]
+    [backend, code, ensureSubmission, restoredFrom]
   );
 
   // `currentHead` is passed explicitly after commit-then-restore, where the
   // `headCode` state in this closure is still the pre-commit value.
   async function restore(target: CommitSummary, currentHead = headCode) {
-    const r = await getCommitVersions(target.id);
+    const r = await backend.versions(target.id);
     if (!r.ok) return { ok: false, error: r.error };
     const restoredCode = r.versions.code;
-    onRestore(restoredCode);
+    onRestore(restoredCode, r.versions.language);
     setConfirmRestore(null);
     setHistoryOpen(false);
     // Restoring the latest commit just discards changes — nothing new to
@@ -181,6 +210,7 @@ export function CommitBar({
           onClose={() => setHistoryOpen(false)}
           onRestore={setConfirmRestore}
           language={language}
+          fetchVersions={backend.versions}
         />
       )}
 
@@ -367,12 +397,14 @@ function HistoryDrawer({
   onClose,
   onRestore,
   language,
+  fetchVersions,
 }: {
   commits: CommitSummary[];
   currentCode: string;
   onClose: () => void;
   onRestore: (c: CommitSummary) => void;
   language?: string;
+  fetchVersions: FetchCommitVersions;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -415,7 +447,7 @@ function HistoryDrawer({
         <div className="flex-1 overflow-y-auto px-5">
           <CommitList
             commits={commits}
-            fetchVersions={getCommitVersions}
+            fetchVersions={fetchVersions}
             compareTo={{ code: currentCode, label: "Current code" }}
             language={language}
             emptyText={

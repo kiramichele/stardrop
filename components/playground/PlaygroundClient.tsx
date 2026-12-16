@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -51,6 +51,15 @@ import { PythonRunner } from "@/components/python/PythonRunner";
 import { CodeFilesPanel } from "@/components/python/CodeFilesPanel";
 import { listCodeFiles } from "@/app/code-files/actions";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
+import {
+  CommitBar,
+  type CommitBackend,
+} from "@/components/assignments/CommitHistory";
+import {
+  commitProgram,
+  getProgramCommitVersions,
+  listProgramCommits,
+} from "@/app/playground/commit-actions";
 
 const Editor = dynamic(
   () => import("@monaco-editor/react").then((mod) => mod.default),
@@ -140,6 +149,20 @@ export function PlaygroundClient({
   const [language, setLanguage] = useState(
     initialProgram?.language ?? defaultLanguage
   );
+  // Mirrors codeRef for the commit bar's "uncommitted changes" check (the
+  // editors stay uncontrolled; this is just a copy).
+  const [liveCode, setLiveCode] = useState(
+    () => initialProgram?.code ?? starterFor(defaultLanguage)
+  );
+  const commitBackend = useMemo<CommitBackend>(
+    () => ({
+      commit: (programId, message, code, restoredFromId) =>
+        commitProgram(programId, message, code, language, restoredFromId),
+      list: listProgramCommits,
+      versions: getProgramCommitVersions,
+    }),
+    [language]
+  );
   // A saved C# program opened in a Python-only course still shows its
   // own language in the picker.
   const languageOptions = PLAYGROUND_LANGUAGES.filter(
@@ -163,6 +186,7 @@ export function PlaygroundClient({
    * remount and read codeRef, so only the ref is updated.
    */
   function replaceEditorContents(next: string, nextLang: string = language) {
+    setLiveCode(next);
     if (isDual(nextLang) !== isDual(language)) {
       codeRef.current = next;
       return;
@@ -184,6 +208,7 @@ export function PlaygroundClient({
       pseudo: pseudoEdRef.current?.getValue() ?? current.pseudo,
       python: pyEdRef.current?.getValue() ?? current.python,
     });
+    setLiveCode(codeRef.current);
   }
   // Stored separately so the Save button reflects edits even before
   // Monaco emits an onChange (controlled value would also trigger
@@ -203,6 +228,7 @@ export function PlaygroundClient({
 
   function onCodeChange(value: string | undefined) {
     codeRef.current = value ?? "";
+    setLiveCode(codeRef.current);
   }
 
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
@@ -473,6 +499,29 @@ export function PlaygroundClient({
             language={isCspLanguage(language) ? "python" : "csharp"}
           />
         </div>
+
+        {loadedProgram && isOwnedByMe ? (
+          <div className="mb-3">
+            <CommitBar
+              key={loadedProgram.id}
+              submissionId={loadedProgram.id}
+              ensureSubmission={async () => loadedProgram.id}
+              code={liveCode}
+              backend={commitBackend}
+              language={MONACO_LANG[language] ?? "plaintext"}
+              onRestore={(code, restoredLang) => {
+                const nextLang = restoredLang ?? language;
+                replaceEditorContents(code, nextLang);
+                setLanguage(nextLang);
+              }}
+            />
+          </div>
+        ) : !loadedProgram ? (
+          <p className="mb-3 text-xs text-wood-500">
+            Save your program to turn on commits — named versions you can
+            look back at and roll back to.
+          </p>
+        ) : null}
 
         {isDual(language) ? (
           <div

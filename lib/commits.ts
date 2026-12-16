@@ -18,7 +18,12 @@ export type CommitSummary = {
 };
 
 /** A commit's code and the code of the commit before it ("" for the first). */
-export type CommitVersions = { code: string; parentCode: string };
+export type CommitVersions = {
+  code: string;
+  parentCode: string;
+  /** Playground commits: the program's language at the time. */
+  language?: string;
+};
 
 export type FetchCommitVersions = (
   commitId: string
