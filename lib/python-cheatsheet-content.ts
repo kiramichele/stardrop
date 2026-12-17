@@ -439,6 +439,64 @@ export const PYGAME_SECTION: CheatSection = {
   ],
 };
 
+export const DATA_SECTION: CheatSection = {
+  id: "py-data",
+  title: "Data & charts",
+  intro:
+    "Upload a CSV under Files, open it by name, and chart it with matplotlib. Charts appear in the output below your program. The first run takes a few seconds to load the libraries.",
+  entries: [
+    {
+      term: "Read a CSV (csv module)",
+      signature:
+        'import csv\nwith open("data.csv") as f:\n    for row in csv.DictReader(f):\n        print(row["name"], row["score"])',
+      description: "Each row is a dictionary keyed by the header row. Values are strings: use int() or float().",
+    },
+    {
+      term: "Read a CSV (pandas)",
+      signature:
+        'import pandas as pd\ndf = pd.read_csv("data.csv")\nprint(df.head())      # first 5 rows\nprint(df["score"].mean())',
+      description: "A DataFrame is a table. df[\"column\"] picks a column.",
+    },
+    {
+      term: "Filter & sort",
+      signature:
+        'passing = df[df["score"] >= 70]\ndf.sort_values("score", ascending=False)\ndf.groupby("period")["score"].mean()',
+      description: "",
+    },
+    {
+      term: "Line chart",
+      signature: "",
+      description: "Every chart has this shape: draw, label, show.",
+      example:
+        'import matplotlib.pyplot as plt\n\nyears = [2020, 2021, 2022, 2023]\nusers = [5, 12, 30, 41]\n\nplt.plot(years, users, marker="o")\nplt.title("Users per year")\nplt.xlabel("Year")\nplt.ylabel("Users (millions)")\nplt.show()',
+    },
+    {
+      term: "Other charts",
+      signature:
+        'plt.bar(names, counts)\nplt.scatter(xs, ys)\nplt.hist(scores, bins=10)\nplt.pie(sizes, labels=names, autopct="%1.0f%%")',
+      description: "",
+    },
+    {
+      term: "Chart straight from pandas",
+      signature:
+        'df.plot(x="month", y="sales", kind="bar")\nplt.show()',
+      description: 'kind can be "line", "bar", "barh", "hist", "scatter" or "pie".',
+    },
+    {
+      term: "Style",
+      signature:
+        'plt.plot(xs, ys, color="tomato", label="2024")\nplt.legend()\nplt.grid(True)\nplt.figure(figsize=(8, 4))   # before drawing: width, height',
+      description: "",
+    },
+    {
+      term: "Several charts",
+      signature:
+        "fig, (ax1, ax2) = plt.subplots(1, 2)\nax1.bar(names, counts)\nax2.plot(xs, ys)\nplt.show()",
+      description: "Each plt.show() shows the charts drawn so far, then starts fresh.",
+    },
+  ],
+};
+
 /**
  * AP CSP exam reference-sheet pseudocode, each construct next to its
  * Python equivalent. Lists start at index 1 in pseudocode, 0 in Python.

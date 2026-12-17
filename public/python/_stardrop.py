@@ -507,6 +507,64 @@ def _patch_pygame():
         setattr(pygame.display, name, wrapped)
 
 
+# -------------------------------------------------------------------
+# matplotlib: show() draws the chart as an image in the output console
+# -------------------------------------------------------------------
+
+def _patch_matplotlib():
+    import matplotlib
+
+    # Pyodide's default backend draws into a floating <div> on the page;
+    # render off-screen instead and hand finished PNGs to the console.
+    matplotlib.use("Agg", force=True)
+    import matplotlib.figure
+    import matplotlib.pyplot as plt
+
+    if getattr(plt, "_stardrop_patched", False):
+        return
+    plt._stardrop_patched = True
+
+    def show(*args, **kwargs):
+        _show_figures()
+
+    def figure_show(self, *args, **kwargs):
+        _show_figures([self])
+
+    plt.show = show
+    matplotlib.figure.Figure.show = figure_show
+
+
+def _show_figures(figures=None):
+    """Send figures (default: every open one) to the console as images,
+    then close them, so each chart shows once — like Jupyter."""
+    plt = sys.modules.get("matplotlib.pyplot")
+    if plt is None:
+        return
+    import base64
+    import io
+
+    if figures is None:
+        figures = [plt.figure(n) for n in plt.get_fignums()]
+    sys.stdout.flush()
+    sys.stderr.flush()
+    for fig in figures:
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=100, bbox_inches="tight")
+        _js.showImage(
+            "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        )
+        plt.close(fig)
+
+
+def _reset_matplotlib():
+    plt = sys.modules.get("matplotlib.pyplot")
+    if plt is not None:
+        try:
+            plt.close("all")
+        except Exception:
+            pass
+
+
 def _reset_pygame():
     pg = sys.modules.get("pygame")
     if pg is None:
@@ -567,6 +625,7 @@ async def run(source):
     # Fresh turtle world each run.
     sys.modules.pop("turtle", None)
     _reset_pygame()
+    _reset_matplotlib()
 
     try:
         tree = rewrite(source)
@@ -577,8 +636,11 @@ async def run(source):
         _print_error(exc)
         return "error"
 
-    if "pygame" in imported_modules(source):
+    imports = imported_modules(source)
+    if "pygame" in imports:
         _patch_pygame()
+    if "matplotlib" in imports or "seaborn" in imports:
+        _patch_matplotlib()
 
     builtins.input = _sync_input
     env = {
@@ -607,6 +669,12 @@ async def run(source):
     finally:
         sys.stdout.flush()
         sys.stderr.flush()
+        # Charts drawn without plt.show() still appear (unless stopped).
+        if status != "stopped":
+            try:
+                _show_figures()
+            except Exception as exc:  # noqa: BLE001
+                _print_error(exc)
         turtle_mod = sys.modules.get("turtle")
         if turtle_mod is not None and hasattr(turtle_mod, "_flush"):
             turtle_mod._flush()

@@ -12,7 +12,7 @@ import type { CodeFile } from "@/lib/code-files";
 const PYODIDE_VERSION = "314.0.8";
 const INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 /** Bump when public/python/*.py changes, to dodge stale caches. */
-const RUNTIME_VERSION = "1";
+const RUNTIME_VERSION = "2";
 
 /** The canvas pygame draws into. SDL reads keys from this element. */
 export const PYGAME_CANVAS_ID = "sd-python-canvas";
@@ -95,6 +95,7 @@ const bridge = {
   turtleBacklog: () => active?.turtle?.backlog() ?? 0,
   turtleWait: (n: number) => active?.turtle?.waitBelow(n) ?? Promise.resolve(),
   turtleTimer: (id: number, ms: number) => active?.turtleTimer(id, ms),
+  showImage: (dataUrl: string) => active?.showImage(dataUrl),
 };
 
 export type RunStatus = "ok" | "error" | "stopped";
@@ -154,6 +155,8 @@ export type PythonRunHooks = {
   /** The program finished but left turtle key/click/timer handlers. */
   onListening: () => void;
   onTitle?: (title: string) => void;
+  /** A chart (matplotlib) to show in the console, as a PNG data URL. */
+  onImage?: (dataUrl: string) => void;
   /** Files to put in Python's working folder before the run. */
   getFiles?: () => Promise<CodeFile[]>;
 };
@@ -357,6 +360,11 @@ export class PythonRun {
         resolve(v);
       });
     });
+  }
+
+  showImage(dataUrl: string) {
+    if (this.stopRequested || active !== this) return;
+    this.hooks.onImage?.(dataUrl);
   }
 
   turtleBatch(json: string) {

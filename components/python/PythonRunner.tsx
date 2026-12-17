@@ -18,7 +18,8 @@ import {
 } from "@/lib/python/runner";
 import type { CodeFile } from "@/lib/code-files";
 
-type Chunk = { text: string; err: boolean };
+/** Console output: text, or a chart image (`image` is a PNG data URL). */
+type Chunk = { text: string; err: boolean; image?: string };
 type Phase = "idle" | "running" | "listening" | "done";
 
 const MAX_OUTPUT = 100_000;
@@ -68,9 +69,9 @@ export function PythonRunner({
   }, [chunks, inputPrompt]);
 
   /** Batch prints into one render per frame (tight print loops). */
-  function pushOutput(text: string, err: boolean) {
-    if (!text) return;
-    pending.current.push({ text, err });
+  function pushOutput(text: string, err: boolean, image?: string) {
+    if (!text && !image) return;
+    pending.current.push({ text, err, image });
     if (flushQueued.current) return;
     flushQueued.current = true;
     requestAnimationFrame(() => {
@@ -81,7 +82,7 @@ export function PythonRunner({
         const next = prev.slice();
         for (const c of incoming) {
           const last = next[next.length - 1];
-          if (last && last.err === c.err) {
+          if (last && !last.image && !c.image && last.err === c.err) {
             next[next.length - 1] = { text: last.text + c.text, err: c.err };
           } else {
             next.push(c);
@@ -130,6 +131,7 @@ export function PythonRunner({
         onCanvas: setCanvasKind,
         onListening: () => setPhase("listening"),
         onTitle: setTitle,
+        onImage: (url) => pushOutput("", false, url),
         getFiles,
       },
       () => turtleRef.current,
@@ -162,6 +164,7 @@ export function PythonRunner({
 
   const busy = phase === "running" || phase === "listening";
   const showConsole = phase !== "idle";
+  const hasImages = chunks.some((c) => c.image);
 
   return (
     <div>
@@ -211,7 +214,9 @@ export function PythonRunner({
       {showConsole ? (
         <div
           ref={consoleRef}
-          className="rounded-cozy bg-wood-900 text-cream-50 text-xs font-mono p-3 max-h-80 overflow-y-auto whitespace-pre-wrap break-words"
+          className={`rounded-cozy bg-wood-900 text-cream-50 text-xs font-mono p-3 overflow-y-auto whitespace-pre-wrap break-words ${
+            hasImages ? "max-h-[48rem]" : "max-h-80"
+          }`}
           onClick={() =>
             consoleRef.current
               ?.querySelector<HTMLInputElement>("input")
@@ -221,11 +226,21 @@ export function PythonRunner({
           {chunks.length === 0 && !inputPrompt && phase === "done" && (
             <span className="italic text-wood-400">No output.</span>
           )}
-          {chunks.map((c, i) => (
-            <span key={i} className={c.err ? "text-terracotta-300" : ""}>
-              {c.text}
-            </span>
-          ))}
+          {chunks.map((c, i) =>
+            c.image ? (
+              // eslint-disable-next-line @next/next/no-img-element -- generated chart (data URL)
+              <img
+                key={i}
+                src={c.image}
+                alt="Chart drawn by the program"
+                className="block my-2 max-w-full rounded bg-white"
+              />
+            ) : (
+              <span key={i} className={c.err ? "text-terracotta-300" : ""}>
+                {c.text}
+              </span>
+            )
+          )}
           {inputPrompt !== null && (
             <span className="inline-flex items-center gap-1 align-baseline">
               <input
