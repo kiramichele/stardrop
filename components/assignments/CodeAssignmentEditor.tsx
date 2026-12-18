@@ -14,8 +14,11 @@ import {
 } from "@/components/assignments/CommitHistory";
 import {
   CSHARP_CONSOLE_STARTER,
+  assignmentCheatSheetSection,
   assignmentEditorKind,
   assignmentLanguage,
+  assignmentStarter,
+  isRunnablePythonMode,
   type AssignmentRunMode,
 } from "@/lib/playground";
 import { packDual, unpackDual } from "@/lib/pseudocode";
@@ -66,6 +69,7 @@ export function CodeAssignmentEditor({
   // halves packed into one string (lib/pseudocode.ts).
   const resolvedStarter =
     starterCode ??
+    assignmentStarter(codeRunMode) ??
     (isCsharp
       ? CSHARP_CONSOLE_STARTER
       : kind === "pseudo_python"
@@ -245,7 +249,10 @@ export function CodeAssignmentEditor({
       )}
 
       <div className="flex justify-end">
-        <CheatSheetButton language={isCsharp ? "csharp" : "python"} />
+        <CheatSheetButton
+          language={isCsharp ? "csharp" : "python"}
+          section={assignmentCheatSheetSection(codeRunMode)}
+        />
       </div>
 
       <CommitBar
@@ -292,7 +299,7 @@ export function CodeAssignmentEditor({
           <CodeRunner getCode={() => code} runAs="csharp" />
         </Card>
       )}
-      {codeRunMode === "python" && (
+      {isRunnablePythonMode(codeRunMode) && (
         <Card>
           <h3 className="font-display text-lg text-wood-900 mb-3">
             Try it out

@@ -8,14 +8,17 @@ import { BookOpen } from "lucide-react";
  */
 export function CheatSheetButton({
   language = "csharp",
+  section,
   className = "",
 }: {
   language?: "csharp" | "python";
+  /** Section id to open at (e.g. "py-turtle"). */
+  section?: string;
   className?: string;
 }) {
   return (
     <Link
-      href={`/cheatsheet?lang=${language}`}
+      href={`/cheatsheet?lang=${language}${section ? `#${section}` : ""}`}
       target="_blank"
       rel="noopener noreferrer"
       title={

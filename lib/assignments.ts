@@ -16,7 +16,7 @@ export type AssignmentType =
   | "check_in";
 
 export const ASSIGNMENT_TYPE_LABELS: Record<AssignmentType, string> = {
-  code: "Code (Unity C#)",
+  code: "Code",
   interactive_html: "Interactive HTML / Quiz",
   short_answer: "Short answer",
   discussion: "Discussion post",

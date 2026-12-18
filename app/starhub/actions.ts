@@ -467,8 +467,7 @@ export async function createGistFromSubmission(args: {
   const runMode = (assignment as { code_run_mode?: string | null })
     .code_run_mode;
   const language =
-    runMode === "python" ||
-    runMode === "python_none" ||
+    runMode?.startsWith("python") ||
     runMode === "pseudocode" ||
     runMode === "pseudo_python"
       ? "python"

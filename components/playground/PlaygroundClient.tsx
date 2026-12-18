@@ -29,6 +29,7 @@ import {
   CSHARP_UNITY_STARTER,
   PYTHON_STARTER,
   PYTHON_TURTLE_STARTER,
+  PYTHON_CHART_STARTER,
   PYGAME_STARTER,
   isPythonLanguage,
   isCspLanguage,
@@ -106,6 +107,7 @@ type NewTemplate = {
 const PYTHON_TEMPLATES: NewTemplate[] = [
   { key: "python", label: "Python", hint: "print() and input()", language: "python", code: PYTHON_STARTER },
   { key: "turtle", label: "Python turtle", hint: "Draw with a turtle", language: "python", code: PYTHON_TURTLE_STARTER },
+  { key: "charts", label: "Python charts", hint: "Data & charts with matplotlib", language: "python", code: PYTHON_CHART_STARTER },
   { key: "pygame", label: "pygame", hint: "A game window with a moving dot", language: "python", code: PYGAME_STARTER },
   { key: "pseudocode", label: "Pseudocode", hint: "AP CSP style, for planning", language: "pseudocode", code: PSEUDOCODE_STARTER },
   { key: "pseudo_python", label: "Pseudocode + Python", hint: "Side by side", language: "pseudo_python", code: PSEUDO_PYTHON_STARTER },
@@ -261,6 +263,7 @@ export function PlaygroundClient({
       CSHARP_UNITY_STARTER.trim(),
       PYTHON_STARTER.trim(),
       PYTHON_TURTLE_STARTER.trim(),
+      PYTHON_CHART_STARTER.trim(),
       PYGAME_STARTER.trim(),
       PSEUDOCODE_STARTER.trim(),
       PSEUDO_PYTHON_STARTER.trim(),

@@ -40,6 +40,8 @@ export type AssignmentRunMode =
   | "csharp"
   | "none"
   | "python"
+  | "python_turtle"
+  | "python_matplotlib"
   | "python_none"
   | "pseudocode"
   | "pseudo_python";
@@ -48,10 +50,24 @@ const ASSIGNMENT_RUN_MODES: readonly string[] = [
   "csharp",
   "none",
   "python",
+  "python_turtle",
+  "python_matplotlib",
   "python_none",
   "pseudocode",
   "pseudo_python",
 ];
+
+/** Plain-Python modes with a Run button. turtle / matplotlib run exactly
+ * like "python"; they differ in starter code and cheat-sheet section. */
+const RUNNABLE_PYTHON_MODES: readonly AssignmentRunMode[] = [
+  "python",
+  "python_turtle",
+  "python_matplotlib",
+];
+
+export function isRunnablePythonMode(mode: AssignmentRunMode): boolean {
+  return RUNNABLE_PYTHON_MODES.includes(mode);
+}
 
 export function resolveAssignmentRunMode(
   stored: string | null | undefined
@@ -71,7 +87,7 @@ export type AssignmentEditorKind =
 export function assignmentEditorKind(
   mode: AssignmentRunMode
 ): AssignmentEditorKind {
-  if (mode === "python" || mode === "python_none") return "python";
+  if (isRunnablePythonMode(mode) || mode === "python_none") return "python";
   if (mode === "pseudocode" || mode === "pseudo_python") return mode;
   return "csharp";
 }
@@ -89,12 +105,34 @@ export function assignmentLanguage(
 }
 
 export function assignmentHasRunButton(mode: AssignmentRunMode): boolean {
-  return mode === "csharp" || mode === "python" || mode === "pseudo_python";
+  return (
+    mode === "csharp" || isRunnablePythonMode(mode) || mode === "pseudo_python"
+  );
+}
+
+/** Code a student starts from on a new submission, or null for the
+ * editor's default (C# console boilerplate / empty). */
+export function assignmentStarter(mode: AssignmentRunMode): string | null {
+  if (mode === "python_turtle") return PYTHON_TURTLE_STARTER;
+  if (mode === "python_matplotlib") return PYTHON_CHART_STARTER;
+  return null;
+}
+
+/** Cheat-sheet section the editor's Cheat sheet button opens to. */
+export function assignmentCheatSheetSection(
+  mode: AssignmentRunMode
+): string | undefined {
+  if (mode === "python_turtle") return "py-turtle";
+  if (mode === "python_matplotlib") return "py-data";
+  if (mode === "pseudocode" || mode === "pseudo_python") return "py-pseudocode";
+  return undefined;
 }
 
 /** Labels for the assignment-form select. */
 export const ASSIGNMENT_RUN_MODE_LABELS: Record<AssignmentRunMode, string> = {
   python: "Python, with a Run button",
+  python_turtle: "Python + turtle (drawing), with a Run button",
+  python_matplotlib: "Python + matplotlib (data & charts), with a Run button",
   python_none: "Python, submission only (no Run button)",
   pseudocode: "Pseudocode (AP CSP style), submission only",
   pseudo_python: "Pseudocode + Python side by side, with a Run button",
@@ -102,18 +140,27 @@ export const ASSIGNMENT_RUN_MODE_LABELS: Record<AssignmentRunMode, string> = {
   none: "C#, submission only (no Run button)",
 };
 
-/** Options for the form, in the order that suits the course. */
+/**
+ * Options for the form. Courses without the C#/Unity tools (CS
+ * Principles) get only Python and pseudocode — plus the assignment's
+ * current mode, so editing an older C# assignment never silently changes
+ * it.
+ */
 export function assignmentRunModeOptions(
-  pythonFirst: boolean
+  allowCSharp: boolean,
+  current?: AssignmentRunMode
 ): AssignmentRunMode[] {
   const csp: AssignmentRunMode[] = [
     "python",
+    "python_turtle",
+    "python_matplotlib",
     "python_none",
     "pseudocode",
     "pseudo_python",
   ];
   const cs: AssignmentRunMode[] = ["csharp", "none"];
-  return pythonFirst ? [...csp, ...cs] : [...cs, ...csp];
+  if (allowCSharp) return [...cs, ...csp];
+  return current && !csp.includes(current) ? [...csp, current] : csp;
 }
 
 /** A row from playground_programs. */
@@ -179,6 +226,18 @@ for i in range(5):
 t.end_fill()
 
 turtle.done()
+`;
+
+export const PYTHON_CHART_STARTER = `import matplotlib.pyplot as plt
+
+days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+steps = [4200, 6100, 5300, 8000, 7200]
+
+plt.bar(days, steps, color="teal")
+plt.title("Steps this week")
+plt.xlabel("Day")
+plt.ylabel("Steps")
+plt.show()
 `;
 
 export const PYGAME_STARTER = `import pygame

@@ -48,7 +48,11 @@ import {
   getEnrolledStudents,
 } from "@/lib/groups-server";
 import { deleteAssignment, uploadInteractiveHtml } from "../actions";
-import { resolveAssignmentRunMode } from "@/lib/playground";
+import { getCourseScope } from "@/lib/courses-server";
+import {
+  isRunnablePythonMode,
+  resolveAssignmentRunMode,
+} from "@/lib/playground";
 
 export default async function AssignmentDetailPage({
   params,
@@ -220,6 +224,8 @@ export default async function AssignmentDetailPage({
   const collabConfig = readCollabConfig(assignment);
   // C#, Python, or pseudocode (see lib/playground.ts); legacy Unity
   // values read as C#.
+  const { course } = await getCourseScope();
+  const allowCSharp = !!course?.tools.includes("unity_lab");
   const resolvedCodeRunMode = resolveAssignmentRunMode(
     (assignment as { code_run_mode?: string }).code_run_mode
   );
@@ -575,6 +581,7 @@ export default async function AssignmentDetailPage({
               initialRubricId={assignment.rubric_id}
               rubrics={rubrics}
               initialCodeRunMode={resolvedCodeRunMode}
+              allowCSharp={allowCSharp}
               initialIsPractice={assignment.is_practice}
               initialAutoPublishToStarhub={autoPublishToStarhub}
               initialRequireCommit={requireCommit}
@@ -586,7 +593,7 @@ export default async function AssignmentDetailPage({
           </Card>
 
           {isCode &&
-            (resolvedCodeRunMode === "python" ||
+            (isRunnablePythonMode(resolvedCodeRunMode) ||
               resolvedCodeRunMode === "pseudo_python") && (
               <CodeFilesPanel
                 owner={{ kind: "assignment", id: assignmentId }}

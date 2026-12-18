@@ -14,7 +14,9 @@ import { CodeRunner } from "@/components/playground/CodeRunner";
 import { PythonRunner } from "@/components/python/PythonRunner";
 import { CheatSheetButton } from "@/components/cheatsheet/CheatSheetButton";
 import {
+  assignmentCheatSheetSection,
   assignmentEditorKind,
+  isRunnablePythonMode,
   type AssignmentRunMode,
 } from "@/lib/playground";
 import { packDual } from "@/lib/pseudocode";
@@ -302,7 +304,10 @@ export function CollaborativeCodeEditor({
       </div>
 
       <div className="flex justify-end">
-        <CheatSheetButton language={kind === "csharp" ? "csharp" : "python"} />
+        <CheatSheetButton
+          language={kind === "csharp" ? "csharp" : "python"}
+          section={assignmentCheatSheetSection(codeRunMode)}
+        />
       </div>
 
       <div className={isDual ? "grid grid-cols-1 lg:grid-cols-2 gap-4" : ""}>
@@ -331,7 +336,7 @@ export function CollaborativeCodeEditor({
           />
         </Card>
       )}
-      {(codeRunMode === "python" || codeRunMode === "pseudo_python") && (
+      {(isRunnablePythonMode(codeRunMode) || codeRunMode === "pseudo_python") && (
         <Card>
           <h3 className="font-display text-lg text-wood-900 mb-3">Try it out</h3>
           <PythonRunner

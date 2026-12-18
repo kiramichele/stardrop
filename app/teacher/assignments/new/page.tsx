@@ -35,9 +35,10 @@ export default async function NewAssignmentPage() {
   await requireFullTeacher();
   const supabase = await createClient();
   const { classIds, course } = await getCourseScope();
-  // Courses without the Unity tools (CS Principles) default to Python.
-  const pythonFirst = !course?.tools.includes("unity_lab");
-  const runModes = assignmentRunModeOptions(pythonFirst);
+  // Courses without the Unity tools (CS Principles) get Python only: no C#
+  // modes and no Unity project uploads.
+  const allowCSharp = !!course?.tools.includes("unity_lab");
+  const runModes = assignmentRunModeOptions(allowCSharp);
   const { data: classes } = await supabase
     .from("classes")
     .select("id, name, period_number")
@@ -46,7 +47,9 @@ export default async function NewAssignmentPage() {
 
   if (!classes || classes.length === 0) redirect("/teacher/classes");
 
-  const allTypes = Object.keys(ASSIGNMENT_TYPE_LABELS) as AssignmentType[];
+  const allTypes = (
+    Object.keys(ASSIGNMENT_TYPE_LABELS) as AssignmentType[]
+  ).filter((t) => allowCSharp || t !== "unity_upload");
 
   // Candidate "source" assignments for a peer review — one entry per assignment
   // (deduped across its per-class copies). A peer review can't review a peer
@@ -337,8 +340,13 @@ export default async function NewAssignmentPage() {
             <FieldHint>
               Sets the editor&apos;s language and whether students get a Run
               button. Python runs right in the browser, including{" "}
-              <code>turtle</code> and <code>pygame</code>. For Unity practice,
-              point students to <strong>Unity Lab</strong>.
+              <code>turtle</code>, <code>matplotlib</code> charts and{" "}
+              <code>pygame</code>. The turtle and matplotlib options start
+              students with example code and open the cheat sheet to that
+              section.
+              {allowCSharp && (
+                <> For Unity practice, point students to <strong>Unity Lab</strong>.</>
+              )}
             </FieldHint>
           </div>
 

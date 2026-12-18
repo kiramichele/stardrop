@@ -3,6 +3,7 @@
 
 import {
   assignmentEditorKind,
+  isRunnablePythonMode,
   resolveAssignmentRunMode,
 } from "@/lib/playground";
 import { unpackDual } from "@/lib/pseudocode";
@@ -93,7 +94,7 @@ export function workSections(s: WorkSampleSnapshot): WorkSections {
           code: content,
         },
       ];
-      if (mode === "python") sections.runnablePython = content;
+      if (isRunnablePythonMode(mode)) sections.runnablePython = content;
     }
     return sections;
   }

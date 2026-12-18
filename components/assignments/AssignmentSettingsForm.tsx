@@ -17,6 +17,7 @@ import type { CollabConfig } from "@/lib/groups";
 import {
   ASSIGNMENT_RUN_MODE_LABELS,
   assignmentRunModeOptions,
+  resolveAssignmentRunMode,
 } from "@/lib/playground";
 
 type UnitOption = {
@@ -42,6 +43,8 @@ interface AssignmentSettingsFormProps {
   initialRubricId: string | null;
   rubrics: Rubric[];
   initialCodeRunMode: string;
+  /** False in courses without the C#/Unity tools (CS Principles). */
+  allowCSharp?: boolean;
   initialIsPractice: boolean;
   initialAutoPublishToStarhub: boolean;
   initialRequireCommit: boolean;
@@ -73,6 +76,7 @@ export function AssignmentSettingsForm({
   initialRubricId,
   rubrics,
   initialCodeRunMode,
+  allowCSharp = true,
   initialIsPractice,
   initialAutoPublishToStarhub,
   initialRequireCommit,
@@ -358,7 +362,9 @@ export function AssignmentSettingsForm({
           defaultValue={initialCodeRunMode}
         >
           {assignmentRunModeOptions(
-            initialCodeRunMode !== "csharp" && initialCodeRunMode !== "none"
+            allowCSharp,
+            // Only a code assignment's own (possibly C#) mode is kept.
+            isCode ? resolveAssignmentRunMode(initialCodeRunMode) : undefined
           ).map(
             (key) => (
               <option key={key} value={key}>
@@ -370,8 +376,9 @@ export function AssignmentSettingsForm({
         <FieldHint>
           Sets the editor&apos;s language and whether students get a Run
           button. Python runs right in the browser, including{" "}
-          <code>turtle</code> and <code>pygame</code>. For Unity practice,
-          point students to <strong>Unity Lab</strong>.
+          <code>turtle</code>, <code>matplotlib</code> charts and{" "}
+          <code>pygame</code>. Changing it doesn&apos;t change code students
+          have already started.
         </FieldHint>
       </div>
 
