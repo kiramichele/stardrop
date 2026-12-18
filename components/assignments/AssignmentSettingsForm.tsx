@@ -15,10 +15,10 @@ import {
 import { rubricMaxPoints, type Rubric } from "@/lib/rubrics";
 import type { CollabConfig } from "@/lib/groups";
 import {
-  ASSIGNMENT_RUN_MODE_LABELS,
   assignmentRunModeOptions,
   resolveAssignmentRunMode,
 } from "@/lib/playground";
+import { CodeLanguageFields } from "@/components/assignments/CodeLanguageFields";
 
 type UnitOption = {
   id: string;
@@ -45,6 +45,8 @@ interface AssignmentSettingsFormProps {
   initialCodeRunMode: string;
   /** False in courses without the C#/Unity tools (CS Principles). */
   allowCSharp?: boolean;
+  /** Teacher starter code (code assignments). */
+  initialStarterCode?: string | null;
   initialIsPractice: boolean;
   initialAutoPublishToStarhub: boolean;
   initialRequireCommit: boolean;
@@ -77,6 +79,7 @@ export function AssignmentSettingsForm({
   rubrics,
   initialCodeRunMode,
   allowCSharp = true,
+  initialStarterCode = null,
   initialIsPractice,
   initialAutoPublishToStarhub,
   initialRequireCommit,
@@ -349,38 +352,26 @@ export function AssignmentSettingsForm({
           </Link>
         </FieldHint>
       </div>
-      <div>
-        <Label htmlFor="code_run_mode">
-          Language &amp; run button{" "}
-          <span className="text-wood-500 font-normal">
-            (Code assignments only)
-          </span>
-        </Label>
-        <Select
-          id="code_run_mode"
-          name="code_run_mode"
-          defaultValue={initialCodeRunMode}
-        >
-          {assignmentRunModeOptions(
+      {isCode && (
+        <CodeLanguageFields
+          options={assignmentRunModeOptions(
             allowCSharp,
-            // Only a code assignment's own (possibly C#) mode is kept.
-            isCode ? resolveAssignmentRunMode(initialCodeRunMode) : undefined
-          ).map(
-            (key) => (
-              <option key={key} value={key}>
-                {ASSIGNMENT_RUN_MODE_LABELS[key]}
-              </option>
-            )
+            resolveAssignmentRunMode(initialCodeRunMode)
           )}
-        </Select>
-        <FieldHint>
-          Sets the editor&apos;s language and whether students get a Run
-          button. Python runs right in the browser, including{" "}
-          <code>turtle</code>, <code>matplotlib</code> charts and{" "}
-          <code>pygame</code>. Changing it doesn&apos;t change code students
-          have already started.
-        </FieldHint>
-      </div>
+          defaultMode={resolveAssignmentRunMode(initialCodeRunMode)}
+          defaultStarter={initialStarterCode ?? ""}
+          label="Language & run button"
+          hint={
+            <>
+              Sets the editor&apos;s language and whether students get a Run
+              button. Python runs right in the browser, including{" "}
+              <code>turtle</code>, <code>matplotlib</code> charts and{" "}
+              <code>pygame</code>. Changing it doesn&apos;t change code
+              students have already started.
+            </>
+          }
+        />
+      )}
 
       {isCode && (
         <div className="rounded-cozy border border-wood-200 bg-cream-50 p-3">

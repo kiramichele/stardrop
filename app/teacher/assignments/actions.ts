@@ -12,6 +12,7 @@ import { computeAutoGrade, type AssignmentType } from "@/lib/assignments";
 import { asProfile } from "@/lib/profile";
 import type { Json } from "@/types/database";
 import { resolveAssignmentRunMode } from "@/lib/playground";
+import { isPackedDual, unpackDual } from "@/lib/pseudocode";
 
 const VALID_TYPES: AssignmentType[] = [
   "code",
@@ -193,6 +194,7 @@ export async function createAssignment(formData: FormData) {
         // Cast: columns not in regen'd types until the matching migration lands.
         auto_publish_to_starhub: autoPublishToStarhub,
         code_run_mode: codeRunMode,
+        starter_code: type === "code" ? parseStarterCode(formData) : null,
         require_commit: requireCommit,
         collaborative: collab.collaborative,
         group_mode: collab.group_mode,
@@ -232,6 +234,21 @@ export async function createAssignment(formData: FormData) {
     redirect(`/teacher/assignments/${createdIds[0]}`);
   }
   redirect("/teacher/assignments");
+}
+
+const STARTER_CODE_MAX = 40_000;
+
+/** Teacher starter code from the form: null when blank (side-by-side
+ * starters count as blank when both halves are). */
+function parseStarterCode(formData: FormData): string | null {
+  const raw = formData.get("starter_code")?.toString() ?? "";
+  const text = raw.replace(/\r\n/g, "\n").replace(/\s+$/, "");
+  if (!text.trim()) return null;
+  if (isPackedDual(text)) {
+    const { pseudo, python } = unpackDual(text);
+    if (!pseudo.trim() && !python.trim()) return null;
+  }
+  return text.slice(0, STARTER_CODE_MAX) + "\n";
 }
 
 export async function updateAssignment(
@@ -293,6 +310,10 @@ export async function updateAssignment(
       is_practice: isPractice,
       auto_publish_to_starhub: autoPublishToStarhub,
       code_run_mode: codeRunMode,
+      // Only code assignments post the field; leave others untouched.
+      ...(formData.has("starter_code")
+        ? { starter_code: parseStarterCode(formData) }
+        : {}),
       require_commit: requireCommit,
       collaborative: collab.collaborative,
       group_mode: collab.group_mode,
@@ -518,6 +539,9 @@ export async function copyAssignmentToClasses(
         require_commit: Boolean(
           (src as { require_commit?: boolean }).require_commit
         ),
+        code_run_mode: (src as { code_run_mode?: string | null }).code_run_mode,
+        starter_code:
+          (src as { starter_code?: string | null }).starter_code ?? null,
         published: false, // copies start as drafts so the teacher can review
       } as never)
       .select("id")

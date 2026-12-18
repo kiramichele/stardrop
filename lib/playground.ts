@@ -1,6 +1,8 @@
 // Client-safe: playground types + the assignment-level CodeRunMode union.
 // Server queries / shim live in lib/playground-server.ts.
 
+import { packDual } from "@/lib/pseudocode";
+
 /**
  * Which run button shows under a code assignment / in the playground.
  *
@@ -116,6 +118,27 @@ export function assignmentStarter(mode: AssignmentRunMode): string | null {
   if (mode === "python_turtle") return PYTHON_TURTLE_STARTER;
   if (mode === "python_matplotlib") return PYTHON_CHART_STARTER;
   return null;
+}
+
+/**
+ * The code a student (or a group's shared document) starts from: the
+ * teacher's starter code when there is one, otherwise the mode's default.
+ * Side-by-side code is packed (lib/pseudocode.ts).
+ */
+export function initialAssignmentCode(
+  mode: AssignmentRunMode,
+  teacherStarter?: string | null
+): string {
+  if (teacherStarter && teacherStarter.trim()) return teacherStarter;
+  const kind = assignmentEditorKind(mode);
+  return (
+    assignmentStarter(mode) ??
+    (kind === "csharp"
+      ? CSHARP_CONSOLE_STARTER
+      : kind === "pseudo_python"
+        ? packDual({ pseudo: "", python: "" })
+        : "")
+  );
 }
 
 /** Cheat-sheet section the editor's Cheat sheet button opens to. */

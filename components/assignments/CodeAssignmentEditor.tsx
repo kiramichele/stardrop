@@ -13,11 +13,10 @@ import {
   type CommitStatus,
 } from "@/components/assignments/CommitHistory";
 import {
-  CSHARP_CONSOLE_STARTER,
   assignmentCheatSheetSection,
   assignmentEditorKind,
   assignmentLanguage,
-  assignmentStarter,
+  initialAssignmentCode,
   isRunnablePythonMode,
   type AssignmentRunMode,
 } from "@/lib/playground";
@@ -39,7 +38,8 @@ interface CodeAssignmentEditorProps {
   initialContent: string;
   initialStatus: "draft" | "submitted" | "graded";
   initialSubmissionId: string | null;
-  starterCode?: string;
+  /** The teacher's starter code (null/empty = the mode's default). */
+  starterCode?: string | null;
   /** Editor language + which Run button (if any) shows. */
   codeRunMode?: AssignmentRunMode;
   /** Block Submit until the student has made at least one commit. */
@@ -63,18 +63,10 @@ export function CodeAssignmentEditor({
 }: CodeAssignmentEditorProps) {
   const kind = assignmentEditorKind(codeRunMode);
   const isCsharp = kind === "csharp";
-  // Starter for a brand-new submission: explicit prop wins, otherwise the
-  // console boilerplate for C# (Unity practice lives in Unity Lab) and an
-  // empty file for Python / pseudocode. Side-by-side answers store both
-  // halves packed into one string (lib/pseudocode.ts).
-  const resolvedStarter =
-    starterCode ??
-    assignmentStarter(codeRunMode) ??
-    (isCsharp
-      ? CSHARP_CONSOLE_STARTER
-      : kind === "pseudo_python"
-        ? packDual({ pseudo: "", python: "" })
-        : "");
+  // Starter for a brand-new submission: the teacher's starter code, else
+  // the mode's default (C# console boilerplate, the turtle / matplotlib
+  // example, or empty). Side-by-side answers are packed (lib/pseudocode.ts).
+  const resolvedStarter = initialAssignmentCode(codeRunMode, starterCode);
   // Blocks only when there's no typed Python to lose: an answer the
   // student already typed (before blocks were turned on) stays as text.
   const useBlocks =

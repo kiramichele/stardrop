@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { snapshotWorkSample } from "@/lib/work-samples-server";
 import { courseIdsWithTool } from "@/lib/courses-server";
-import { CSHARP_CONSOLE_STARTER } from "@/lib/playground";
+import { isPackedDual, unpackDual } from "@/lib/pseudocode";
 import type { AssignmentGroup, GroupMember, GroupStatus } from "@/lib/groups";
 
 /**
@@ -64,12 +64,15 @@ export async function getAssignmentGroups(
 
 /**
  * Fetch (or lazily create) the shared Yjs document for a group. On first use
- * we seed a Y.Doc server-side with the C# console starter and store its
- * encoded state, so every client loads a non-empty base and no two clients
- * race to seed. Returns base64 `state` + plain `content`.
+ * we seed a Y.Doc server-side with the assignment's starting code (see
+ * initialAssignmentCode) and store its encoded state, so every client loads
+ * the same base and no two clients race to seed. A packed side-by-side
+ * starter goes into the "pseudo" and "code" texts. Returns base64 `state`
+ * + plain `content`.
  */
 export async function getOrInitGroupDocument(
   groupId: string,
+  starter: string,
 ): Promise<{ state: string; content: string }> {
   const admin = createAdminClient();
 
@@ -82,12 +85,14 @@ export async function getOrInitGroupDocument(
     return { state: existing.state, content: existing.content ?? "" };
   }
 
-  // Seed with the console starter (assignments are plain C#; Unity
-  // practice lives in Unity Lab).
-  const starter = CSHARP_CONSOLE_STARTER;
-
   const doc = new Y.Doc();
-  doc.getText("code").insert(0, starter);
+  if (isPackedDual(starter)) {
+    const { pseudo, python } = unpackDual(starter);
+    if (pseudo) doc.getText("pseudo").insert(0, pseudo);
+    if (python) doc.getText("code").insert(0, python);
+  } else if (starter) {
+    doc.getText("code").insert(0, starter);
+  }
   const state = Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64");
 
   await admin

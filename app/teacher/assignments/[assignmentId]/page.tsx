@@ -585,6 +585,10 @@ export default async function AssignmentDetailPage({
               rubrics={rubrics}
               initialCodeRunMode={resolvedCodeRunMode}
               allowCSharp={allowCSharp}
+              initialStarterCode={
+                (assignment as { starter_code?: string | null }).starter_code ??
+                null
+              }
               initialIsPractice={assignment.is_practice}
               initialAutoPublishToStarhub={autoPublishToStarhub}
               initialRequireCommit={requireCommit}

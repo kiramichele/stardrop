@@ -9,7 +9,6 @@ import {
   type AssignmentType,
 } from "@/lib/assignments";
 import {
-  ASSIGNMENT_RUN_MODE_LABELS,
   assignmentRunModeOptions,
 } from "@/lib/playground";
 import { getRubricsForTeacher } from "@/lib/rubrics-server";
@@ -30,6 +29,7 @@ import { CollaborativeFields } from "@/components/assignments/CollaborativeField
 import { createAssignment } from "../actions";
 import { requireFullTeacher } from "@/lib/auth";
 import { getCourseScope } from "@/lib/courses-server";
+import { CodeLanguageFields } from "@/components/assignments/CodeLanguageFields";
 
 export default async function NewAssignmentPage() {
   await requireFullTeacher();
@@ -319,36 +319,34 @@ export default async function NewAssignmentPage() {
             </FieldHint>
           </div>
 
-          <div>
-            <Label htmlFor="code_run_mode">
-              Language &amp; run button{" "}
-              <span className="text-wood-500 font-normal">
-                (code-type assignments)
-              </span>
-            </Label>
-            <Select
-              id="code_run_mode"
-              name="code_run_mode"
-              defaultValue={runModes[0]}
-            >
-              {runModes.map((key) => (
-                <option key={key} value={key}>
-                  {ASSIGNMENT_RUN_MODE_LABELS[key]}
-                </option>
-              ))}
-            </Select>
-            <FieldHint>
-              Sets the editor&apos;s language and whether students get a Run
-              button. Python runs right in the browser, including{" "}
-              <code>turtle</code>, <code>matplotlib</code> charts and{" "}
-              <code>pygame</code>. The turtle and matplotlib options start
-              students with example code and open the cheat sheet to that
-              section.
-              {allowCSharp && (
-                <> For Unity practice, point students to <strong>Unity Lab</strong>.</>
-              )}
-            </FieldHint>
-          </div>
+          <CodeLanguageFields
+            options={runModes}
+            defaultMode={runModes[0]}
+            label={
+              <>
+                Language &amp; run button{" "}
+                <span className="text-wood-500 font-normal">
+                  (code-type assignments)
+                </span>
+              </>
+            }
+            hint={
+              <>
+                Sets the editor&apos;s language and whether students get a
+                Run button. Python runs right in the browser, including{" "}
+                <code>turtle</code>, <code>matplotlib</code> charts and{" "}
+                <code>pygame</code>. The turtle and matplotlib options open
+                the cheat sheet to that section.
+                {allowCSharp && (
+                  <>
+                    {" "}
+                    For Unity practice, point students to{" "}
+                    <strong>Unity Lab</strong>.
+                  </>
+                )}
+              </>
+            }
+          />
 
           <div className="rounded-cozy border border-wood-200 bg-cream-50 p-3">
             <label className="flex items-start gap-3 cursor-pointer">

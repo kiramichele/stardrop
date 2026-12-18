@@ -23,7 +23,10 @@ import {
 } from "@/lib/assignments-server";
 import { getFeedbackThread } from "@/lib/feedback-server";
 import { getLesson } from "@/lib/lessons";
-import { resolveAssignmentRunMode } from "@/lib/playground";
+import {
+  initialAssignmentCode,
+  resolveAssignmentRunMode,
+} from "@/lib/playground";
 import { isTtsConfigured } from "@/lib/tts";
 import { isVoiceChatConfigured } from "@/lib/voice-server";
 import { classHasTool } from "@/lib/courses-server";
@@ -102,7 +105,15 @@ export default async function StudentAssignmentPage({
   let groupDocContent: string | null = null;
   if (collab.collaborative && assignment.type === "code" && myGroup) {
     await maybeAutoSubmitGroup(assignment.id, myGroup.id);
-    const doc = await getOrInitGroupDocument(myGroup.id);
+    const doc = await getOrInitGroupDocument(
+      myGroup.id,
+      initialAssignmentCode(
+        resolveAssignmentRunMode(
+          (assignment as { code_run_mode?: string }).code_run_mode
+        ),
+        (assignment as { starter_code?: string | null }).starter_code
+      )
+    );
     groupDocState = doc.state;
     groupDocContent = doc.content;
   }
@@ -354,6 +365,10 @@ export default async function StudentAssignmentPage({
                     codeRunMode={resolveAssignmentRunMode(
                       (assignment as { code_run_mode?: string }).code_run_mode
                     )}
+                    starterCode={
+                      (assignment as { starter_code?: string | null })
+                        .starter_code
+                    }
                     requireCommit={Boolean(
                       (assignment as { require_commit?: boolean })
                         .require_commit
