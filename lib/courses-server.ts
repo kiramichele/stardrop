@@ -2,7 +2,12 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth";
-import { COURSE_COOKIE, rowToCourse, type Course } from "@/lib/courses";
+import {
+  COURSE_COOKIE,
+  rowToCourse,
+  type Course,
+  type CourseToolKey,
+} from "@/lib/courses";
 
 // Which course is "current" for the signed-in user, and which periods
 // (classes) belong to it. Every course-scoped page/query goes through
@@ -144,4 +149,49 @@ export async function getCourseNameForClass(
     .eq("id", classId)
     .maybeSingle();
   return data ? getCourseName(data.course_id) : null;
+}
+
+/** Ids of courses that have an optional tool switched on. */
+export async function courseIdsWithTool(
+  tool: CourseToolKey
+): Promise<Set<string>> {
+  const { data } = await createAdminClient()
+    .from("courses")
+    .select("id")
+    .contains("tools", [tool]);
+  return new Set((data ?? []).map((c) => c.id));
+}
+
+/** Whether the course a class (period) belongs to has a tool switched on. */
+export async function classHasTool(
+  classId: string,
+  tool: CourseToolKey
+): Promise<boolean> {
+  const { data } = await createAdminClient()
+    .from("classes")
+    .select("course_id")
+    .eq("id", classId)
+    .maybeSingle();
+  if (!data?.course_id) return false;
+  return (await courseIdsWithTool(tool)).has(data.course_id);
+}
+
+/** Whether a collaborative group's assignment is in a course with the tool. */
+export async function groupHasTool(
+  groupId: string,
+  tool: CourseToolKey
+): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data: group } = await admin
+    .from("assignment_groups")
+    .select("assignment_id")
+    .eq("id", groupId)
+    .maybeSingle();
+  if (!group) return false;
+  const { data: assignment } = await admin
+    .from("assignments")
+    .select("class_id")
+    .eq("id", group.assignment_id)
+    .maybeSingle();
+  return assignment ? classHasTool(assignment.class_id, tool) : false;
 }

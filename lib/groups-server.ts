@@ -2,6 +2,7 @@ import "server-only";
 import * as Y from "yjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { snapshotWorkSample } from "@/lib/work-samples-server";
+import { courseIdsWithTool } from "@/lib/courses-server";
 import { CSHARP_CONSOLE_STARTER } from "@/lib/playground";
 import type { AssignmentGroup, GroupMember, GroupStatus } from "@/lib/groups";
 
@@ -19,7 +20,7 @@ export type RosterStudent = {
 
 /** All of an assignment's groups with their members (members sorted by name). */
 export async function getAssignmentGroups(
-  assignmentId: string
+  assignmentId: string,
 ): Promise<AssignmentGroup[]> {
   const admin = createAdminClient();
 
@@ -56,7 +57,7 @@ export async function getAssignmentGroups(
     members: (byGroup.get(g.id) ?? []).sort(
       (a, b) =>
         (a.lastName || "").localeCompare(b.lastName || "") ||
-        (a.firstName || "").localeCompare(b.firstName || "")
+        (a.firstName || "").localeCompare(b.firstName || ""),
     ),
   }));
 }
@@ -68,7 +69,7 @@ export async function getAssignmentGroups(
  * race to seed. Returns base64 `state` + plain `content`.
  */
 export async function getOrInitGroupDocument(
-  groupId: string
+  groupId: string,
 ): Promise<{ state: string; content: string }> {
   const admin = createAdminClient();
 
@@ -93,7 +94,7 @@ export async function getOrInitGroupDocument(
     .from("group_documents")
     .upsert(
       { group_id: groupId, state, content: starter },
-      { onConflict: "group_id" }
+      { onConflict: "group_id" },
     );
 
   return { state, content: starter };
@@ -102,7 +103,7 @@ export async function getOrInitGroupDocument(
 /** The group id a student is in for this assignment, or null. */
 export async function getStudentGroupId(
   assignmentId: string,
-  userId: string
+  userId: string,
 ): Promise<string | null> {
   const admin = createAdminClient();
   const { data } = await admin
@@ -128,7 +129,7 @@ export async function getStudentGroupId(
  */
 export async function writeGroupSubmission(
   groupId: string,
-  opts: { allowOverGraded?: boolean } = {}
+  opts: { allowOverGraded?: boolean } = {},
 ): Promise<{ ok: boolean; count: number }> {
   const admin = createAdminClient();
 
@@ -214,7 +215,7 @@ export async function groupHasSubmitted(groupId: string): Promise<boolean> {
  */
 export async function maybeAutoSubmitGroup(
   assignmentId: string,
-  groupId: string
+  groupId: string,
 ): Promise<void> {
   const admin = createAdminClient();
   const { data: a } = await admin
@@ -230,7 +231,7 @@ export async function maybeAutoSubmitGroup(
 
 /** Students enrolled in a class, sorted by name. */
 export async function getEnrolledStudents(
-  classId: string
+  classId: string,
 ): Promise<RosterStudent[]> {
   const admin = createAdminClient();
   const { data } = await admin
@@ -241,8 +242,14 @@ export async function getEnrolledStudents(
   return (data ?? [])
     .map((e) => (Array.isArray(e.users) ? e.users[0] : e.users))
     .filter(
-      (u): u is { id: string; first_name: string; last_name: string; role: string } =>
-        !!u && u.role === "student"
+      (
+        u,
+      ): u is {
+        id: string;
+        first_name: string;
+        last_name: string;
+        role: string;
+      } => !!u && u.role === "student",
     )
     .map((u) => ({
       id: u.id,
@@ -252,7 +259,7 @@ export async function getEnrolledStudents(
     .sort(
       (a, b) =>
         a.lastName.localeCompare(b.lastName) ||
-        a.firstName.localeCompare(b.firstName)
+        a.firstName.localeCompare(b.firstName),
     );
 }
 
@@ -281,25 +288,32 @@ export async function getCollaborativeAssignmentsWithGroups(): Promise<
   const admin = createAdminClient();
   const { data: assignments } = await admin
     .from("assignments")
-    .select("id, title, classes(name, period_number)")
+    .select("id, title, classes(name, period_number, course_id)")
     .eq("collaborative", true)
     .order("created_at", { ascending: false });
   if (!assignments || assignments.length === 0) return [];
 
+  // Only courses with voice chat switched on (CS Principles has it off).
+  const voiceCourses = await courseIdsWithTool("voice");
   const results = await Promise.all(
-    assignments.map(async (a) => {
-      const groups = (await getAssignmentGroups(a.id)).filter(
-        (g) => !g.isSolo
-      );
-      const klass = Array.isArray(a.classes) ? a.classes[0] : a.classes;
-      return {
-        assignmentId: a.id,
-        title: a.title,
-        className: klass?.name ?? null,
-        periodNumber: klass?.period_number ?? null,
-        groups,
-      };
-    })
+    assignments
+      .filter((a) => {
+        const k = Array.isArray(a.classes) ? a.classes[0] : a.classes;
+        return !!k?.course_id && voiceCourses.has(k.course_id);
+      })
+      .map(async (a) => {
+        const groups = (await getAssignmentGroups(a.id)).filter(
+          (g) => !g.isSolo,
+        );
+        const klass = Array.isArray(a.classes) ? a.classes[0] : a.classes;
+        return {
+          assignmentId: a.id,
+          title: a.title,
+          className: klass?.name ?? null,
+          periodNumber: klass?.period_number ?? null,
+          groups,
+        };
+      }),
   );
   return results.filter((r) => r.groups.length > 0);
 }

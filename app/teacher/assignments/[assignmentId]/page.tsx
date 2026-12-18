@@ -48,7 +48,7 @@ import {
   getEnrolledStudents,
 } from "@/lib/groups-server";
 import { deleteAssignment, uploadInteractiveHtml } from "../actions";
-import { getCourseScope } from "@/lib/courses-server";
+import { classHasTool, getCourseScope } from "@/lib/courses-server";
 import {
   isRunnablePythonMode,
   resolveAssignmentRunMode,
@@ -225,6 +225,9 @@ export default async function AssignmentDetailPage({
   // C#, Python, or pseudocode (see lib/playground.ts); legacy Unity
   // values read as C#.
   const { course } = await getCourseScope();
+  const voiceEnabled =
+    isVoiceChatConfigured() &&
+    (await classHasTool(assignment.class_id, "voice"));
   const allowCSharp = !!course?.tools.includes("unity_lab");
   const resolvedCodeRunMode = resolveAssignmentRunMode(
     (assignment as { code_run_mode?: string }).code_run_mode
@@ -409,7 +412,7 @@ export default async function AssignmentDetailPage({
                 </div>
               )}
 
-              {isVoiceChatConfigured() && (
+              {voiceEnabled && (
                 <VoiceActivityPanel assignmentId={assignmentId} groups={groups} />
               )}
 

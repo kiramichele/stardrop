@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireTeacher } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { groupHasTool } from "@/lib/courses-server";
 import { getEnrolledStudents, getAssignmentGroups } from "@/lib/groups-server";
 import { partitionIntoGroups } from "@/lib/groups";
 import {
@@ -377,6 +378,9 @@ export async function joinVoiceRoomAsTeacher(
     return { ok: false, error: "Voice chat isn't set up yet." };
   }
   const user = await requireTeacher();
+  if (!(await groupHasTool(groupId, "voice"))) {
+    return { ok: false, error: "Voice chat is turned off for this course." };
+  }
   const admin = createAdminClient();
 
   const { data: group } = await admin

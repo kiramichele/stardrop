@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStudent } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { groupHasTool } from "@/lib/courses-server";
 import {
   getOrCreateVoiceRoom,
   mintMeetingToken,
@@ -266,6 +267,9 @@ export async function joinVoiceRoom(
     return { ok: false, error: "Voice chat isn't set up yet." };
   }
   const user = await requireStudent();
+  if (!(await groupHasTool(groupId, "voice"))) {
+    return { ok: false, error: "Voice chat is turned off for this course." };
+  }
   const admin = createAdminClient();
 
   const { data: membership } = await admin

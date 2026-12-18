@@ -26,6 +26,7 @@ import { getLesson } from "@/lib/lessons";
 import { resolveAssignmentRunMode } from "@/lib/playground";
 import { isTtsConfigured } from "@/lib/tts";
 import { isVoiceChatConfigured } from "@/lib/voice-server";
+import { classHasTool } from "@/lib/courses-server";
 import { readCollabConfig, type AssignmentGroup } from "@/lib/groups";
 import {
   getAssignmentGroups,
@@ -77,6 +78,12 @@ export default async function StudentAssignmentPage({
   const collab = readCollabConfig(assignment);
   let groups: AssignmentGroup[] = [];
   let myGroupId: string | null = null;
+  // Group voice chat: set up on the server AND switched on for this course.
+  const voiceEnabled =
+    assignment.type === "code" &&
+    collab.collaborative &&
+    isVoiceChatConfigured() &&
+    (await classHasTool(assignment.class_id, "voice"));
   if (assignment.type === "code" && collab.collaborative) {
     [groups, myGroupId] = await Promise.all([
       getAssignmentGroups(assignment.id),
@@ -317,7 +324,7 @@ export default async function StudentAssignmentPage({
                       assignmentId={assignment.id}
                       group={myGroup}
                       mode={collab.groupMode}
-                      voiceChatEnabled={isVoiceChatConfigured()}
+                      voiceChatEnabled={voiceEnabled}
                     />
                     <CollaborativeCodeEditor
                       groupId={myGroup.id}
